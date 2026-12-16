@@ -1,0 +1,189 @@
+// Playing with friends: peer-to-peer (WebRTC) through Trystero.
+// Players find each other with a short room code over public Nostr relays;
+// game data then flows directly between browsers. No accounts, no chat.
+import * as THREE from 'three';
+import { joinRoom } from 'trystero';
+import { buildFigure } from './people.js';
+import { makeLabel } from './cats.js';
+import { mulberry32 } from './noise.js';
+
+const APP_ID = 'kotoblocks.github.io/v1';
+const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const MAX_PLAYERS = 4;
+
+export function newCode() {
+  const a = new Uint32Array(5);
+  crypto.getRandomValues(a);
+  return [...a].map((v) => ALPHA[v % ALPHA.length]).join('');
+}
+export const cleanCode = (s) => (s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+const cleanName = (s) => String(s || '').replace(/[\u0000-\u001f]/g, '').slice(0, 16) || '🙂';
+const num = (v) => (typeof v === 'number' && isFinite(v) ? v : 0);
+
+function hash(s) { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; }
+
+class Avatar {
+  constructor(scene, name) {
+    const fig = buildFigure(mulberry32(hash(name)), false);
+    Object.assign(this, fig);
+    this.label = makeLabel(name);
+    this.label.position.set(0, 2.15, 0);
+    this.g.add(this.label);
+    scene.add(this.g);
+    this.scene = scene;
+    this.pos = new THREE.Vector3(0, -100, 0);
+    this.target = null;
+    this.yaw = 0;
+    this.walk = 0;
+  }
+  setName(name) { this.g.remove(this.label); this.label = makeLabel(name); this.label.position.set(0, 2.15, 0); this.g.add(this.label); }
+  update(dt) {
+    if (!this.target) { this.g.visible = false; return; }
+    this.g.visible = true;
+    const [x, y, z, yaw] = this.target;
+    const d = Math.hypot(x - this.pos.x, z - this.pos.z);
+    const k = Math.min(1, dt * 10);
+    if (d > 8) this.pos.set(x, y, z); else { this.pos.x += (x - this.pos.x) * k; this.pos.y += (y - this.pos.y) * k; this.pos.z += (z - this.pos.z) * k; }
+    let dy = yaw - this.yaw;
+    while (dy > Math.PI) dy -= Math.PI * 2;
+    while (dy < -Math.PI) dy += Math.PI * 2;
+    this.yaw += dy * k;
+    const moving = d > 0.03;
+    if (moving) this.walk += dt * 9;
+    const sw = moving ? Math.sin(this.walk) * 0.6 : 0;
+    this.legs[0].rotation.x = sw; this.legs[1].rotation.x = -sw;
+    this.arms[0].rotation.x = -sw; this.arms[1].rotation.x = sw;
+    this.g.position.copy(this.pos);
+    this.g.rotation.y = this.yaw + Math.PI; // the player's yaw looks along -z
+  }
+  dispose() { this.scene.remove(this.g); }
+}
+
+export class Net {
+  constructor(game) {
+    this.game = game;
+    this.room = null;
+    this.avatars = new Map();
+    this.sendT = 0;
+    this.tickT = 0;
+  }
+
+  get active() { return !!this.room; }
+  get friends() { return this.avatars.size; }
+
+  open(code, isHost) {
+    this.close();
+    this.code = code;
+    this.isHost = isHost;
+    this.hostPeer = null;
+    this.welcomed = isHost;
+    this.room = joinRoom({ appId: APP_ID, password: 'kotoblocks-' + code, maxUsers: MAX_PLAYERS, identity: 'none' }, 'room-' + code);
+    this.act = this.room.makeAction('m');
+    this.act.onMessage((d, ctx) => { try { this.onMsg(d, ctx.peerId); } catch (e) { console.warn(e); } });
+    this.room.onPeerJoin(({ peerId }) => this.onJoin(peerId));
+    this.room.onPeerLeave(({ peerId }) => this.onLeave(peerId));
+    this.room.onError((e) => {
+      console.warn('net', e.code, e.message);
+      if (e.code === 'room-full' && !this.isHost) this.fail('full');
+    });
+  }
+
+  host(code) { this.open(code, true); }
+
+  join(code, onFail) {
+    this.onFail = onFail;
+    this.open(code, false);
+    clearTimeout(this.joinTimer);
+    this.joinTimer = setTimeout(() => { if (!this.welcomed) this.fail(navigator.onLine === false ? 'offline' : 'notfound'); }, 30000);
+  }
+
+  fail(reason) {
+    clearTimeout(this.joinTimer);
+    const cb = this.onFail;
+    this.close();
+    if (cb) cb(reason);
+  }
+
+  close() {
+    clearTimeout(this.joinTimer);
+    if (this.room) { try { this.room.leave(); } catch { /* ignore */ } }
+    this.room = null;
+    for (const a of this.avatars.values()) a.dispose();
+    this.avatars.clear();
+  }
+
+  send(msg, target) { if (this.room) this.act.send(msg, target ? { target } : undefined).catch(() => {}); }
+
+  onJoin(peerId) {
+    const g = this.game;
+    this.send({ t: 'hello', name: cleanName(g.settings.name) }, peerId);
+    if (this.isHost && g.world) {
+      this.send({ t: 'welcome', loc: g.world.loc, seed: g.world.seed, mode: g.mode, time: g.time, edits: [...g.world.edits] }, peerId);
+      g.toast(g.t.friendJoined, 3);
+    }
+  }
+
+  onLeave(peerId) {
+    const a = this.avatars.get(peerId);
+    if (a) { a.dispose(); this.avatars.delete(peerId); this.game.updateHUD(); }
+    if (!this.isHost && peerId === this.hostPeer) {
+      this.close();
+      this.game.onRoomClosed();
+    }
+  }
+
+  avatar(peerId, name) {
+    let a = this.avatars.get(peerId);
+    if (!a) { a = new Avatar(this.game.scene, cleanName(name)); this.avatars.set(peerId, a); this.game.updateHUD(); }
+    return a;
+  }
+
+  onMsg(d, peerId) {
+    if (!d || typeof d !== 'object') return;
+    const g = this.game;
+    switch (d.t) {
+      case 'hello': { const a = this.avatar(peerId, d.name); a.setName(cleanName(d.name)); break; }
+      case 'welcome':
+        if (this.isHost || this.welcomed) return;
+        this.welcomed = true;
+        this.hostPeer = peerId;
+        clearTimeout(this.joinTimer);
+        g.startGuestWorld({
+          loc: ['city', 'island', 'snow'].includes(d.loc) ? d.loc : 'city', seed: num(d.seed) | 0,
+          mode: d.mode === 'adventure' ? 'adventure' : 'build', time: num(d.time) % 1,
+          edits: Array.isArray(d.edits) ? d.edits.filter((e) => Array.isArray(e) && e.length === 2).map(([i, b]) => [num(i) | 0, num(b) | 0]) : [],
+        });
+        break;
+      case 'p': if (g.world) this.avatar(peerId, '…').target = [num(d.x), num(d.y), num(d.z), num(d.yaw)]; break;
+      case 'set': if (g.world && (this.welcomed)) g.world.set(num(d.x) | 0, num(d.y) | 0, num(d.z) | 0, num(d.b) & 31); break;
+      case 'tick':
+        if (this.isHost || peerId !== this.hostPeer || !g.world) return;
+        g.time = num(d.time) % 1;
+        if (Array.isArray(d.cars) && g.traffic) g.traffic.applySnapshot(d.cars.map(num));
+        if (Array.isArray(d.ppl) && g.crowd) g.crowd.applySnapshot(d.ppl.map(num));
+        break;
+    }
+  }
+
+  sendSet(x, y, z, b) { this.send({ t: 'set', x, y, z, b }); }
+
+  update(dt) {
+    if (!this.room) return;
+    const g = this.game;
+    for (const a of this.avatars.values()) a.update(dt);
+    if (!g.world || !this.welcomed) return;
+    this.sendT -= dt;
+    if (this.sendT <= 0 && this.avatars.size) {
+      this.sendT = 0.1;
+      const p = g.player.pos;
+      this.send({ t: 'p', x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), yaw: +g.player.yaw.toFixed(2) });
+    }
+    this.tickT -= dt;
+    if (this.isHost && this.tickT <= 0 && this.avatars.size) {
+      this.tickT = 0.2;
+      this.send({ t: 'tick', time: g.time, cars: g.traffic ? g.traffic.snapshot() : null, ppl: g.crowd ? g.crowd.snapshot() : null });
+    }
+  }
+
+  agents() { return [...this.avatars.values()].filter((a) => a.target); }
+}

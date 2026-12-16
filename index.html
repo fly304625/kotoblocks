@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Котоблоки</title>
+<meta name="claude:search" content="Kotoblocks (Котоблоки) is a 3D block-building and survival game in the browser. You explore a city with moving cars, buses and people, an island or a snowy valley, alone or with friends, break and place colourful toy-like blocks, and three cat companions follow you and help at night against soft purple creatures. Ukrainian and English, keyboard and mouse or touch controls.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="game"></div>
+<div id="underwater"></div>
+<div id="flash"></div>
+
+<div id="hud" class="hidden">
+  <div id="topbar"><span id="playerName"></span><span id="hearts"></span><span id="stars"></span><span id="roomInfo"></span><span id="clock"></span></div>
+  <div id="cross"></div>
+  <div id="breakRing"></div>
+  <div id="toast"></div>
+  <div id="hint"></div>
+  <div id="blockName"></div>
+  <div id="hotbar"></div>
+  <div id="touchUI">
+    <div id="stick"><div id="knob"></div></div>
+    <button id="btnPause" aria-label="Pause">⏸</button>
+    <div id="touchBtns">
+      <button id="btnPet" aria-label="Pet">🐾</button>
+      <button id="btnPlace" aria-label="Place">🧱</button>
+      <button id="btnBreak" aria-label="Break">⛏</button>
+      <button id="btnJump" aria-label="Jump">⬆</button>
+    </div>
+  </div>
+</div>
+
+<div id="menu" class="overlay">
+  <div class="card">
+    <div class="logo"><span class="cube c1"></span><span class="cube c2"></span><span class="cube c3"></span></div>
+    <h1 id="title">Котоблоки</h1>
+    <p id="subtitle" class="sub"></p>
+    <label id="askName" for="nameInput"></label>
+    <input id="nameInput" maxlength="20" autocomplete="off">
+    <div id="locLabel" class="lbl"></div>
+    <div class="locs">
+      <button id="loc-city" class="mode loc"><i class="sw city"></i><b></b><span></span></button>
+      <button id="loc-island" class="mode loc"><i class="sw island"></i><b></b><span></span></button>
+      <button id="loc-snow" class="mode loc"><i class="sw snow"></i><b></b><span></span></button>
+    </div>
+    <div id="modeLabel" class="lbl"></div>
+    <div class="modes">
+      <button id="modeBuild" class="mode"><b></b><span></span></button>
+      <button id="modeAdv" class="mode"><b></b><span></span></button>
+    </div>
+    <button id="playBtn" class="big"></button>
+    <button id="newBtn" class="small"></button>
+    <details id="friendsBox" class="friends"><summary id="friendsTitle"></summary>
+      <p id="friendsHint" class="fine"></p>
+      <div id="netBox">
+        <button id="hostBtn" class="small wide"></button>
+        <div class="row"><input id="codeInput" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="joinBtn" class="small"></button></div>
+        <p id="netStatus" class="fine" aria-live="polite"></p>
+      </div>
+    </details>
+    <div class="row"><button id="langBtn" class="small"></button><button id="soundBtn" class="small"></button></div>
+    <details><summary id="controlsTitle"></summary><ul id="controlsList" class="ctl"></ul></details>
+    <p id="privacy" class="fine"></p>
+  </div>
+</div>
+
+<div id="pause" class="overlay hidden">
+  <div class="card">
+    <h2 id="pausedTitle"></h2>
+    <p id="roomPause" class="room"></p>
+    <button id="resumeBtn" class="big"></button>
+    <button id="menuBtn" class="small"></button>
+    <h3 id="controlsTitle2"></h3>
+    <ul id="controlsList2" class="ctl"></ul>
+  </div>
+</div>
+
+<div id="confirm" class="overlay hidden">
+  <div class="card"><p id="confirmText"></p><div class="row"><button id="confirmYes" class="small"></button><button id="confirmNo" class="big"></button></div></div>
+</div>
+
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "trystero": "./vendor/trystero.mjs" } }</script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

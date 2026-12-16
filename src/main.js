@@ -1,0 +1,838 @@
+// Kotoblocks: main game. Original code, MIT licence.
+import * as THREE from 'three';
+import { B, BLOCKS, PLACEABLE, DROPS } from './blocks.js';
+import { World, moveBox, inWater, SIZE, HEIGHT, G, LOCATIONS } from './world.js';
+import { Net, newCode, cleanCode } from './net.js';
+import { Traffic } from './vehicles.js';
+import { Crowd } from './people.js';
+import { makeAtlasCanvas, makeEmissiveCanvas, makeAtlasTexture, tileUV, blockIcon } from './textures.js';
+import { Cat, CAT_DEFS } from './cats.js';
+import { Gloom } from './glooms.js';
+import { Audio } from './audio.js';
+import { STRINGS } from './i18n.js';
+
+const saveKey = (loc) => `kotoblocks.save.${loc}.v2`;
+const SETTINGS_KEY = 'kotoblocks.settings.v1';
+const DAY_LENGTH = 480; // seconds for a full day + night
+const MAX_HP = 10;
+
+const $ = (id) => document.getElementById(id);
+
+class Game {
+  constructor() {
+    this.audio = new Audio();
+    this.settings = Object.assign({ name: '', lang: 'uk', sound: true, loc: 'city' }, readJSON(SETTINGS_KEY));
+    if (!LOCATIONS.includes(this.settings.loc)) this.settings.loc = 'city';
+    this.audio.muted = !this.settings.sound;
+    this.saves = {};
+    for (const l of LOCATIONS) this.saves[l] = readJSON(saveKey(l));
+    this.net = new Net(this);
+    this.netAllowed = !window.KB_NO_NET && typeof RTCPeerConnection !== 'undefined';
+    this.keys = new Set();
+    this.mouse = { left: false, right: false };
+    this.playing = false;
+    this.selected = 0;
+    this.breakProgress = 0;
+    this.breakTarget = null;
+    this.actionCooldown = 0;
+    this.glooms = [];
+    this.spawnTimer = 0;
+    this.msgTimer = 0;
+    this.touch = { mx: 0, mz: 0, jump: false, brk: false, place: false };
+    this.isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+    this.noLock = this.isTouch;
+    this.hadLock = false;
+
+    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    $('game').appendChild(this.renderer.domElement);
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.05, 400);
+    this.scene.add(this.camera);
+    this.scene.fog = new THREE.Fog(0x8fd3ff, 45, 110);
+
+    this.hemi = new THREE.HemisphereLight(0xdff2ff, 0x6b5a40, 1.4);
+    this.scene.add(this.hemi);
+    this.sun = new THREE.DirectionalLight(0xfff3d6, 1.8);
+    this.scene.add(this.sun);
+    this.scene.add(this.sun.target);
+
+    this.atlasCanvas = makeAtlasCanvas();
+    const atlas = makeAtlasTexture(this.atlasCanvas);
+    this.materials = {
+      opaque: new THREE.MeshLambertMaterial({ map: atlas, vertexColors: true, emissive: 0xffffff, emissiveMap: makeAtlasTexture(makeEmissiveCanvas()), emissiveIntensity: 0 }),
+      trans: new THREE.MeshLambertMaterial({ map: atlas, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
+    };
+    this.makeSky();
+    this.makeHighlight();
+    this.makeHand();
+
+    this.bindInput();
+    this.buildMenu();
+    window.addEventListener('resize', () => this.onResize());
+    this.last = performance.now();
+    this.renderer.setAnimationLoop(() => this.frame());
+  }
+
+  get t() { return STRINGS[this.settings.lang]; }
+  get save() { return this.saves[this.settings.loc] || null; }
+
+  // ---------------- world lifecycle ----------------
+  startWorld(fresh, guest) {
+    if (this.world) this.disposeWorld();
+    const loc = guest ? guest.loc : this.settings.loc;
+    const sv = guest || fresh ? null : this.saves[loc];
+    const seed = guest ? guest.seed : sv ? sv.seed : Math.floor(Math.random() * 1e9);
+    this.mode = guest ? guest.mode : this.chosenMode || (sv && sv.mode) || 'build';
+    this.guest = !!guest;
+    this.world = new World(seed, guest ? guest.edits : sv ? sv.edits : [], loc);
+    this.world.buildAll(this.scene, this.materials);
+    this.spawn = this.world.findSpawn();
+    this.traffic = loc === 'city' ? new Traffic(this.scene, this.world, seed) : null;
+    this.crowd = loc === 'city' ? new Crowd(this.scene, this.world, seed) : null;
+    this.makeOutskirts(loc);
+    this.player = {
+      pos: sv ? new THREE.Vector3(sv.player.x, sv.player.y, sv.player.z) : this.spawn.clone(),
+      vel: new THREE.Vector3(), yaw: sv ? sv.player.yaw : this.world.spawnYaw, pitch: sv ? sv.player.pitch : -0.1,
+      hp: sv ? sv.player.hp : MAX_HP, onGround: false, dead: false, hurtTimer: 0, regen: 0, minVy: 0,
+    };
+    this.inventory = sv ? sv.inventory || {} : {};
+    this.time = guest ? guest.time : sv ? sv.time : 0.02;
+    this.stars = sv ? sv.stars || 0 : 0;
+    this.wasNight = this.isNight();
+    this.cats = CAT_DEFS.map((d, i) => {
+      const c = new Cat(d, this.t.names[d.id], this.scene, i);
+      const a = i * 2.1;
+      c.pos.set(this.player.pos.x + Math.cos(a) * 2, 0, this.player.pos.z + Math.sin(a) * 2);
+      c.pos.y = this.world.groundNear(c.pos.x, this.player.pos.y, c.pos.z);
+      return c;
+    });
+    this.saveTimer = 0;
+    this.updateHotbar();
+    this.updateHUD();
+    this.toast(this.t.hello(this.settings.name || '🙂'));
+  }
+
+  disposeWorld() {
+    for (const ms of this.world.meshes.values()) for (const m of ms) { this.scene.remove(m); m.geometry.dispose(); }
+    for (const c of this.cats) this.scene.remove(c.root);
+    for (const g of this.glooms) g.dispose();
+    this.glooms = [];
+    this.traffic?.dispose();
+    this.crowd?.dispose();
+    this.scene.remove(this.outskirts);
+    this.world = null;
+  }
+
+  writeSave() {
+    if (!this.world || this.guest) return;
+    const p = this.player;
+    const loc = this.world.loc;
+    const save = this.saves[loc] = {
+      kind: loc, seed: this.world.seed, mode: this.mode, edits: [...this.world.edits],
+      player: { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, pitch: p.pitch, hp: p.hp },
+      inventory: this.inventory, time: this.time, stars: this.stars,
+    };
+    try { localStorage.setItem(saveKey(loc), JSON.stringify(save)); } catch (e) { console.warn('save failed', e); }
+  }
+
+  // ---------------- scene extras ----------------
+  makeOutskirts(loc) {
+    // land, sea or snow around the world so its edge doesn't look empty
+    const m = new THREE.MeshLambertMaterial({ color: { city: 0x74c862, island: 0x3f8fd8, snow: 0xf2f6fb }[loc] });
+    const Y = { city: G + 0.99, island: 12.9, snow: 36 }[loc];
+    const grp = new THREE.Group();
+    const E = 500;
+    const add = (w, d, x, z) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); p.rotation.x = -Math.PI / 2; p.position.set(x, Y, z); grp.add(p); };
+    add(SIZE + 2 * E, E, SIZE / 2, -E / 2); add(SIZE + 2 * E, E, SIZE / 2, SIZE + E / 2);
+    add(E, SIZE, -E / 2, SIZE / 2); add(E, SIZE, SIZE + E / 2, SIZE / 2);
+    this.outskirts = grp;
+    this.scene.add(grp);
+  }
+
+  makeSky() {
+    const disc = (inner, outer, size) => {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const g = c.getContext('2d');
+      const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      grad.addColorStop(0, inner); grad.addColorStop(0.35, inner); grad.addColorStop(0.45, outer); grad.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), fog: false, depthWrite: false, transparent: true }));
+      s.scale.set(size, size, 1);
+      return s;
+    };
+    this.sunSprite = disc('#fffbe0', 'rgba(255,220,120,0.4)', 50);
+    this.moonSprite = disc('#eef2ff', 'rgba(180,200,255,0.3)', 30);
+    this.scene.add(this.sunSprite, this.moonSprite);
+    const pts = [];
+    for (let i = 0; i < 600; i++) {
+      const v = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.9 + 0.05, Math.random() - 0.5).normalize().multiplyScalar(300);
+      pts.push(v.x, v.y, v.z);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    this.starPoints = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, fog: false, transparent: true }));
+    this.scene.add(this.starPoints);
+  }
+
+  makeHighlight() {
+    const geo = new THREE.EdgesGeometry(new THREE.BoxGeometry(1.004, 1.004, 1.004));
+    this.highlight = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 }));
+    this.highlight.visible = false;
+    this.scene.add(this.highlight);
+  }
+
+  makeHand() {
+    this.hand = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), this.materials.opaque);
+    this.hand.position.set(0.45, -0.38, -0.75);
+    this.hand.rotation.set(0.2, 0.7, 0);
+    const n = this.hand.geometry.attributes.position.count;
+    this.hand.geometry.setAttribute('color', new THREE.Float32BufferAttribute(new Array(n * 3).fill(1), 3));
+    this.camera.add(this.hand);
+    this.handBob = 0;
+  }
+
+  setHandBlock(b) {
+    const def = BLOCKS[b];
+    const uv = this.hand.geometry.attributes.uv;
+    const sides = [1, 1, 0, 2, 1, 1]; // +x -x +y -y +z -z
+    for (let f = 0; f < 6; f++) {
+      const [u0, v0, u1, v1] = tileUV(def.tiles[sides[f]]);
+      const base = [[0, 1], [1, 1], [0, 0], [1, 0]];
+      for (let i = 0; i < 4; i++) uv.setXY(f * 4 + i, u0 + base[i][0] * (u1 - u0), v0 + base[i][1] * (v1 - v0));
+    }
+    uv.needsUpdate = true;
+    this.hand.material = def.transparent ? this.materials.trans : this.materials.opaque;
+  }
+
+  // ---------------- input ----------------
+  bindInput() {
+    const canvas = this.renderer.domElement;
+    document.addEventListener('keydown', (e) => {
+      if (!this.playing) return;
+      this.keys.add(e.code);
+      if (e.code.startsWith('Digit')) {
+        const n = e.code === 'Digit0' ? 9 : Number(e.code.slice(5)) - 1;
+        if (n < PLACEABLE.length) { this.selected = n; this.updateHotbar(); }
+      }
+      if (e.code === 'KeyE') this.tryPet();
+      if (e.code === 'Space') e.preventDefault();
+    });
+    document.addEventListener('keyup', (e) => this.keys.delete(e.code));
+    canvas.addEventListener('mousedown', (e) => {
+      if (!this.playing) return;
+      if (document.pointerLockElement !== canvas && !this.noLock) { this.lock(); return; }
+      if (this.noLock && e.pointerType === 'touch') return;
+      this.drag = { x: e.clientX, y: e.clientY, moved: 0, button: e.button };
+      if (e.button === 0 && !this.noLock) { this.mouse.left = true; this.onLeftDown(); }
+      if (e.button === 2) { this.mouse.right = true; this.actionCooldown = 0; this.tryPlace(); this.actionCooldown = 0.3; }
+    });
+    document.addEventListener('mouseup', (e) => {
+      if (this.noLock && this.drag && this.drag.button === 0 && this.drag.moved < 6 && this.playing) { this.onLeftDown(); if (this.mode === 'adventure') { this.mouse.left = true; setTimeout(() => (this.mouse.left = false), 50); } }
+      this.drag = null;
+      if (e.button === 0) { this.mouse.left = false; this.breakProgress = 0; }
+      if (e.button === 2) this.mouse.right = false;
+    });
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    document.addEventListener('mousemove', (e) => {
+      if (!this.playing) return;
+      if (document.pointerLockElement !== canvas) {
+        if (!this.noLock || !this.drag) return;
+        this.drag.moved += Math.abs(e.movementX) + Math.abs(e.movementY);
+        if (this.drag.moved < 6) return;
+      }
+      this.player.yaw -= e.movementX * 0.0024;
+      this.player.pitch = Math.max(-1.55, Math.min(1.55, this.player.pitch - e.movementY * 0.0024));
+    });
+    document.addEventListener('wheel', (e) => {
+      if (!this.playing) return;
+      this.selected = (this.selected + (e.deltaY > 0 ? 1 : -1) + PLACEABLE.length) % PLACEABLE.length;
+      this.updateHotbar();
+    }, { passive: true });
+    document.addEventListener('pointerlockchange', () => {
+      if (document.pointerLockElement === canvas) this.hadLock = true;
+      else if (this.playing && this.hadLock) { this.hadLock = false; this.pause(); }
+    });
+    document.addEventListener('pointerlockerror', () => { this.noLock = true; this.toast(this.t.dragHint, 4); });
+    document.addEventListener('keydown', (e) => { if (e.code === 'Escape' && this.playing && this.noLock) this.pause(); });
+    $('hotbar').addEventListener('click', (e) => {
+      const slot = e.target.closest('.slot'); if (!slot) return;
+      this.selected = Number(slot.dataset.i); this.updateHotbar();
+    });
+    this.bindTouch();
+    window.addEventListener('beforeunload', () => this.writeSave());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.writeSave(); });
+  }
+
+  lock() {
+    if (this.noLock) return;
+    const c = this.renderer.domElement;
+    try { const p = c.requestPointerLock(); if (p && p.catch) p.catch(() => { this.noLock = true; }); } catch { this.noLock = true; }
+  }
+
+  bindTouch() {
+    document.body.classList.toggle('touch', this.isTouch);
+    const stick = $('stick'), knob = $('knob');
+    let stickId = null, cx = 0, cy = 0;
+    stick.addEventListener('pointerdown', (e) => {
+      stickId = e.pointerId; stick.setPointerCapture(e.pointerId);
+      const r = stick.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2;
+      move(e);
+    });
+    const move = (e) => {
+      if (e.pointerId !== stickId) return;
+      let dx = e.clientX - cx, dy = e.clientY - cy;
+      const max = stick.clientWidth / 2, l = Math.hypot(dx, dy);
+      if (l > max) { dx *= max / l; dy *= max / l; }
+      knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      this.touch.mx = dx / max; this.touch.mz = dy / max;
+    };
+    stick.addEventListener('pointermove', move);
+    const end = (e) => { if (e.pointerId !== stickId) return; stickId = null; knob.style.transform = ''; this.touch.mx = this.touch.mz = 0; };
+    stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end);
+
+    // look: drag anywhere on the canvas
+    const canvas = this.renderer.domElement;
+    let lookId = null, lx = 0, ly = 0;
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch' || lookId !== null) return;
+      lookId = e.pointerId; lx = e.clientX; ly = e.clientY;
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== lookId || !this.playing) return;
+      this.player.yaw -= (e.clientX - lx) * 0.006;
+      this.player.pitch = Math.max(-1.55, Math.min(1.55, this.player.pitch - (e.clientY - ly) * 0.006));
+      lx = e.clientX; ly = e.clientY;
+    });
+    const lend = (e) => { if (e.pointerId === lookId) lookId = null; };
+    canvas.addEventListener('pointerup', lend); canvas.addEventListener('pointercancel', lend);
+
+    const hold = (id, on, off) => {
+      const el = $(id);
+      el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add('down'); this.audio.ensure(); on(); });
+      const up = () => { el.classList.remove('down'); off && off(); };
+      el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    };
+    hold('btnJump', () => (this.touch.jump = true), () => (this.touch.jump = false));
+    hold('btnBreak', () => { this.mouse.left = true; this.onLeftDown(); }, () => { this.mouse.left = false; this.breakProgress = 0; });
+    hold('btnPlace', () => { this.mouse.right = true; this.tryPlace(); this.actionCooldown = 0.35; }, () => (this.mouse.right = false));
+    hold('btnPet', () => this.tryPet());
+    hold('btnPause', () => { if (this.playing) this.pause(); });
+    document.addEventListener('gesturestart', (e) => e.preventDefault());
+  }
+
+  askConfirm(text) {
+    return new Promise((resolve) => {
+      $('confirmText').textContent = text;
+      $('confirmYes').textContent = this.t.yes;
+      $('confirmNo').textContent = this.t.no;
+      $('confirm').classList.remove('hidden');
+      const done = (v) => { $('confirm').classList.add('hidden'); resolve(v); };
+      $('confirmYes').onclick = () => done(true);
+      $('confirmNo').onclick = () => done(false);
+    });
+  }
+
+  // ---------------- menus ----------------
+  buildMenu() {
+    const t = this.t;
+    document.documentElement.lang = this.settings.lang === 'uk' ? 'uk' : 'en';
+    document.title = t.title;
+    $('title').textContent = t.title;
+    $('subtitle').textContent = t.subtitle;
+    $('askName').textContent = t.askName;
+    $('nameInput').placeholder = t.namePh;
+    $('nameInput').value = this.settings.name;
+    $('modeLabel').textContent = t.mode;
+    $('modeBuild').querySelector('b').textContent = t.build;
+    $('modeBuild').querySelector('span').textContent = t.buildHint;
+    $('modeAdv').querySelector('b').textContent = t.adventure;
+    $('modeAdv').querySelector('span').textContent = t.adventureHint;
+    const mode = this.chosenMode || (this.save && this.save.mode) || 'build';
+    this.chosenMode = mode;
+    $('modeBuild').classList.toggle('on', mode === 'build');
+    $('modeAdv').classList.toggle('on', mode === 'adventure');
+    $('playBtn').textContent = this.save ? t.cont : t.play;
+    $('newBtn').textContent = t.newWorld;
+    $('newBtn').style.display = this.save ? '' : 'none';
+    $('langBtn').textContent = this.settings.lang === 'uk' ? 'English' : 'Українська';
+    $('soundBtn').textContent = `${t.sound}: ${this.settings.sound ? '🔊' : '🔇'}`;
+    $('privacy').textContent = t.privacy;
+    $('pausedTitle').textContent = t.paused;
+    $('resumeBtn').textContent = t.resume;
+    $('menuBtn').textContent = t.menu;
+    $('controlsTitle').textContent = t.controls;
+    $('controlsList').innerHTML = (this.isTouch ? t.ctlTouch : t.ctl).map(([k, v]) => `<li><kbd>${k}</kbd> ${v}</li>`).join('');
+    $('controlsList2').innerHTML = $('controlsList').innerHTML;
+    $('controlsTitle2').textContent = t.controls;
+    $('locLabel').textContent = t.location;
+    for (const l of LOCATIONS) {
+      const el = $('loc-' + l);
+      el.querySelector('b').textContent = t.locs[l][0];
+      el.querySelector('span').textContent = t.locs[l][1];
+      el.classList.toggle('on', l === this.settings.loc);
+    }
+    $('friendsTitle').textContent = t.friends;
+    $('friendsHint').textContent = this.netAllowed ? t.friendsHint : t.friendsOnlyWeb;
+    $('netBox').style.display = this.netAllowed ? '' : 'none';
+    $('hostBtn').textContent = t.host;
+    $('joinBtn').textContent = t.join;
+    $('codeInput').placeholder = t.codePh;
+    $('roomPause').textContent = this.net.active && this.net.isHost ? t.roomCode(this.net.code) : '';
+
+    if (!this.menuBound) {
+      for (const l of LOCATIONS) $('loc-' + l).onclick = () => {
+        this.settings.loc = l; this.saveSettings();
+        this.chosenMode = (this.save && this.save.mode) || 'build';
+        this.buildMenu();
+      };
+      const m = location.hash.match(/^#room-([A-Za-z0-9]{5})$/);
+      if (m) { $('codeInput').value = m[1].toUpperCase(); $('friendsBox').open = true; }
+      $('codeInput').addEventListener('input', (e) => { e.target.value = cleanCode(e.target.value); });
+      $('hostBtn').onclick = () => {
+        const code = newCode();
+        this.play(false);
+        this.net.host(code);
+        this.updateHUD();
+        this.toast(this.t.tellCode(code), 8);
+      };
+      $('joinBtn').onclick = () => {
+        const code = cleanCode($('codeInput').value);
+        if (code.length !== 5) { $('netStatus').textContent = this.t.codeBad; return; }
+        this.audio.ensure();
+        $('netStatus').textContent = this.t.connecting;
+        $('joinBtn').disabled = true;
+        this.net.join(code, (reason) => {
+          $('joinBtn').disabled = false;
+          $('netStatus').textContent = this.t.netFail[reason] || this.t.netFail.notfound;
+        });
+      };
+      this.menuBound = true;
+      $('nameInput').addEventListener('input', (e) => { this.settings.name = e.target.value.slice(0, 20); this.saveSettings(); });
+      $('modeBuild').onclick = () => { this.chosenMode = 'build'; this.buildMenu(); };
+      $('modeAdv').onclick = () => { this.chosenMode = 'adventure'; this.buildMenu(); };
+      $('langBtn').onclick = () => { this.settings.lang = this.settings.lang === 'uk' ? 'en' : 'uk'; this.saveSettings(); this.buildMenu(); };
+      $('soundBtn').onclick = () => { this.settings.sound = !this.settings.sound; this.audio.muted = !this.settings.sound; this.saveSettings(); this.buildMenu(); };
+      $('playBtn').onclick = () => this.play(false);
+      $('newBtn').onclick = async () => { if (await this.askConfirm(this.t.confirmNew)) this.play(true); };
+      $('resumeBtn').onclick = () => this.resume();
+      $('menuBtn').onclick = () => { this.writeSave(); this.net.close(); if (this.guest) { this.disposeWorld(); } $('pause').classList.add('hidden'); this.playing = false; this.showMenu(); };
+    }
+  }
+
+  saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings)); }
+
+  showMenu() { this.buildMenu(); $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); }
+
+  play(fresh) {
+    this.audio.ensure();
+    if (fresh || !this.world || this.guest || this.world.loc !== this.settings.loc) this.startWorld(fresh);
+    else { this.mode = this.chosenMode; this.updateHotbar(); }
+    this.enterGame();
+  }
+
+  // a friend's world arrived: play in it (nothing is saved on this device)
+  startGuestWorld(data) {
+    this.startWorld(true, data);
+    $('joinBtn').disabled = false;
+    $('netStatus').textContent = '';
+    this.enterGame();
+    this.toast(this.t.joined, 4);
+  }
+
+  onRoomClosed() {
+    this.toast(this.t.roomClosed, 4);
+    if (this.guest) setTimeout(() => { this.playing = false; $('pause').classList.add('hidden'); this.disposeWorld(); this.showMenu(); }, 2500);
+    this.updateHUD();
+  }
+
+  setBlock(x, y, z, b) {
+    if (this.world.set(x, y, z, b)) this.net.sendSet(x, y, z, b);
+  }
+
+  enterGame() {
+    for (const c of this.cats) c.setName(this.t.names[c.id]);
+    $('menu').classList.add('hidden');
+    $('hud').classList.remove('hidden');
+    this.playing = true;
+    this.lock();
+    this.updateHUD();
+  }
+
+  pause() {
+    this.playing = false;
+    this.keys.clear();
+    this.mouse.left = this.mouse.right = false;
+    this.writeSave();
+    $('pause').classList.remove('hidden');
+  }
+
+  resume() {
+    $('pause').classList.add('hidden');
+    this.playing = true;
+    this.lock();
+  }
+
+  onResize() {
+    this.camera.aspect = window.innerWidth / window.innerHeight;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+
+  // ---------------- HUD ----------------
+  updateHotbar() {
+    const bar = $('hotbar');
+    if (!this.icons) this.icons = PLACEABLE.map((b) => blockIcon(this.atlasCanvas, BLOCKS[b].tiles[1]));
+    bar.innerHTML = PLACEABLE.map((b, i) => {
+      const count = this.mode === 'adventure' ? (this.inventory[b] || 0) : '';
+      const empty = this.mode === 'adventure' && !count ? ' empty' : '';
+      return `<div class="slot${i === this.selected ? ' sel' : ''}${empty}" data-i="${i}"><img src="${this.icons[i]}" alt=""><i>${count}</i></div>`;
+    }).join('');
+    const b = PLACEABLE[this.selected];
+    $('blockName').textContent = this.t.blocks[BLOCKS[b].key];
+    this.setHandBlock(b);
+  }
+
+  updateHUD() {
+    if (!this.player) return;
+    const hp = Math.max(0, Math.ceil(this.player.hp));
+    $('hearts').innerHTML = this.mode === 'adventure' ? Array.from({ length: MAX_HP }, (_, i) => `<span class="${i < hp ? 'full' : ''}">♥</span>`).join('') : '';
+    $('clock').textContent = this.isNight() ? '🌙' : '☀️';
+    $('stars').textContent = this.mode === 'adventure' ? `⭐ ${this.stars}` : '';
+    $('roomInfo').textContent = this.net.active ? (this.net.isHost ? this.t.roomCode(this.net.code) + ' · ' : '') + this.t.friendsCount(this.net.friends) : '';
+    $('playerName').textContent = this.settings.name;
+  }
+
+  toast(text, secs = 3) {
+    $('toast').textContent = text;
+    $('toast').classList.add('show');
+    this.msgTimer = secs;
+  }
+
+  // ---------------- actions ----------------
+  eye() { return new THREE.Vector3(this.player.pos.x, this.player.pos.y + 1.6, this.player.pos.z); }
+  lookDir() {
+    const p = this.player;
+    return new THREE.Vector3(-Math.sin(p.yaw) * Math.cos(p.pitch), Math.sin(p.pitch), -Math.cos(p.yaw) * Math.cos(p.pitch));
+  }
+
+  gloomInSight() {
+    const o = this.eye(), d = this.lookDir();
+    let best = null, bestT = 3.5;
+    for (const g of this.glooms) {
+      if (g.dead || g.leaving) continue;
+      const c = g.pos.clone(); c.y += 0.4;
+      const oc = c.sub(o);
+      const tca = oc.dot(d);
+      if (tca < 0) continue;
+      const d2 = oc.lengthSq() - tca * tca;
+      if (d2 < 0.5 * 0.5 && tca < bestT) { bestT = tca; best = g; }
+    }
+    return best;
+  }
+
+  onLeftDown() {
+    const g = this.gloomInSight();
+    if (g) {
+      g.hurt(1, this.player.pos, this);
+      this.audio.hit();
+      return;
+    }
+    if (this.mode === 'build') { this.tryBreak(); this.actionCooldown = 0.3; }
+  }
+
+  tryBreak() {
+    const hit = this.world.raycast(this.eye(), this.lookDir());
+    if (!hit) return;
+    this.setBlock(hit.x, hit.y, hit.z, B.AIR);
+    this.audio.breakBlock();
+    if (this.mode === 'adventure') {
+      const drop = DROPS[hit.block] ?? hit.block;
+      this.inventory[drop] = (this.inventory[drop] || 0) + 1;
+      this.updateHotbar();
+    }
+  }
+
+  tryPlace() {
+    const hit = this.world.raycast(this.eye(), this.lookDir());
+    if (!hit) return;
+    const b = PLACEABLE[this.selected];
+    if (this.mode === 'adventure' && !(this.inventory[b] > 0)) return;
+    const x = hit.x + hit.normal[0], y = hit.y + hit.normal[1], z = hit.z + hit.normal[2];
+    if (!this.world.inside(x, y, z)) return;
+    const cur = this.world.get(x, y, z);
+    if (cur !== B.AIR && cur !== B.WATER) return;
+    // don't place inside the player or a cat
+    const overlaps = (p, hw, h) => x + 1 > p.x - hw && x < p.x + hw && z + 1 > p.z - hw && z < p.z + hw && y + 1 > p.y && y < p.y + h;
+    if (overlaps(this.player.pos, 0.3, 1.75)) return;
+    if (this.cats.some((c) => overlaps(c.pos, 0.25, 0.6))) return;
+    if (this.crowd && this.crowd.people.some((c) => overlaps(c.pos, 0.25, 1.7))) return;
+    if (this.traffic && this.traffic.vehicles.some((v) => overlaps(v.pos, v.half, v.height))) return;
+    if (this.net.agents().some((a) => overlaps(a.pos, 0.3, 1.75))) return;
+    this.setBlock(x, y, z, b);
+    this.audio.place();
+    this.handBob = 1;
+    if (this.mode === 'adventure') { this.inventory[b]--; this.updateHotbar(); }
+  }
+
+  nearestCat(maxDist) {
+    let best = null, bd = maxDist;
+    for (const c of this.cats) { const d = c.pos.distanceTo(this.player.pos); if (d < bd) { bd = d; best = c; } }
+    return best;
+  }
+
+  tryPet() {
+    const c = this.nearestCat(2.6);
+    if (!c) return;
+    if (c.pet(this)) {
+      this.player.hp = Math.min(MAX_HP, this.player.hp + 2);
+      this.toast(this.t.petted(c.name));
+      this.updateHUD();
+    }
+  }
+
+  hurtPlayer(n, from) {
+    const p = this.player;
+    if (p.dead || this.mode !== 'adventure') return;
+    p.hp -= n;
+    p.hurtTimer = 0.4;
+    p.regen = 0;
+    if (from) {
+      const push = new THREE.Vector3().subVectors(p.pos, from).setY(0).normalize().multiplyScalar(7);
+      p.vel.x = push.x; p.vel.z = push.z; p.vel.y = 5;
+    }
+    this.audio.ouch();
+    $('flash').classList.add('on');
+    setTimeout(() => $('flash').classList.remove('on'), 150);
+    if (p.hp <= 0) {
+      p.dead = true;
+      this.toast(this.t.ouch, 3);
+      setTimeout(() => {
+        p.pos.copy(this.spawn); p.vel.set(0, 0, 0); p.hp = MAX_HP; p.dead = false;
+        for (const g of this.glooms) g.leaving = true;
+        this.updateHUD();
+      }, 2000);
+    }
+    this.updateHUD();
+  }
+
+  onGloomDefeated(g) {
+    this.audio.poof();
+    setTimeout(() => this.audio.star(), 200);
+    this.stars++;
+    this.burst(g.pos);
+    this.updateHUD();
+  }
+
+  burst(pos) {
+    const n = 14, pts = [], vels = [];
+    for (let i = 0; i < n; i++) { pts.push(pos.x, pos.y + 0.4, pos.z); vels.push(new THREE.Vector3((Math.random() - 0.5) * 4, Math.random() * 4, (Math.random() - 0.5) * 4)); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    const m = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffe36e, size: 0.18 }));
+    this.scene.add(m);
+    (this.bursts ||= []).push({ m, vels, life: 1 });
+  }
+
+  // ---------------- day / night ----------------
+  sunHeight() { return Math.sin(this.time * Math.PI * 2); }
+  isNight() { return this.sunHeight() < -0.05; }
+
+  updateSky() {
+    const h = this.sunHeight();
+    const day = new THREE.Color(0x8fd3ff), dusk = new THREE.Color(0xffb38a), night = new THREE.Color(0x141b38);
+    let sky;
+    if (h > 0.2) sky = day;
+    else if (h > -0.05) sky = dusk.clone().lerp(day, (h + 0.05) / 0.25);
+    else sky = night.clone().lerp(dusk, Math.max(0, (h + 0.3) / 0.25));
+    this.scene.background = sky;
+    this.scene.fog.color.copy(sky);
+    const light = Math.max(0, Math.min(1, (h + 0.15) / 0.4));
+    this.hemi.intensity = 0.45 + light * 0.95;
+    this.hemi.color.setHex(light > 0.5 ? 0xdff2ff : 0x9fb0ff);
+    this.sun.intensity = light * 1.8;
+    this.materials.opaque.emissiveIntensity = (1 - light) * 0.95;
+    const a = this.time * Math.PI * 2;
+    const dir = new THREE.Vector3(Math.cos(a), Math.sin(a), 0.35).normalize();
+    const p = this.player.pos;
+    this.sun.position.copy(p).addScaledVector(dir, 50);
+    this.sun.target.position.copy(p);
+    this.sunSprite.position.copy(p).addScaledVector(dir, 250);
+    this.moonSprite.position.copy(p).addScaledVector(dir, -250);
+    this.starPoints.position.copy(p);
+    this.starPoints.material.opacity = Math.max(0, Math.min(1, -h * 3));
+    this.starPoints.visible = h < 0.1;
+  }
+
+  // ---------------- main loop ----------------
+  frame() {
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - this.last) / 1000);
+    this.last = now;
+    this.hand.visible = !!this.world;
+    if (this.world && this.playing) this.update(dt);
+    if (this.world) {
+      this.updateSky();
+      const p = this.player;
+      this.camera.position.set(p.pos.x, p.pos.y + 1.6, p.pos.z);
+      this.camera.rotation.set(p.pitch, p.yaw, 0, 'YXZ');
+      $('underwater').classList.toggle('on', this.world.get(Math.floor(p.pos.x), Math.floor(p.pos.y + 1.6), Math.floor(p.pos.z)) === B.WATER);
+    } else {
+      // menu background: slowly turning view of a demo island
+      this.scene.background = new THREE.Color(0x8fd3ff);
+    }
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  update(dt) {
+    const p = this.player;
+    // time of day
+    this.time = (this.time + dt / DAY_LENGTH) % 1;
+    const night = this.isNight();
+    if (night !== this.wasNight) {
+      this.wasNight = night;
+      if (this.mode === 'adventure') this.toast(night ? this.t.night : this.t.day, 4);
+      if (!night) for (const g of this.glooms) g.leaving = true;
+      this.updateHUD();
+    }
+
+    // movement
+    if (!p.dead) {
+      const forward = (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0) - (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0) - this.touch.mz;
+      const strafe = (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) - (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0) + this.touch.mx;
+      const jump = this.keys.has('Space') || this.touch.jump;
+      const runTouch = Math.hypot(this.touch.mx, this.touch.mz) > 0.95;
+      const water = inWater(this.world, p.pos);
+      let speed = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || runTouch ? 6.5 : 4.3;
+      if (water) speed *= 0.6;
+      const sin = Math.sin(p.yaw), cos = Math.cos(p.yaw);
+      let mx = -sin * forward + cos * strafe, mz = -cos * forward - sin * strafe;
+      const len = Math.hypot(mx, mz);
+      if (len > 1) { mx /= len; mz /= len; }
+      const accel = p.onGround || water ? 12 : 4;
+      p.vel.x += (mx * speed - p.vel.x) * Math.min(1, dt * accel);
+      p.vel.z += (mz * speed - p.vel.z) * Math.min(1, dt * accel);
+      if (water) {
+        p.vel.y -= 6 * dt;
+        if (jump) p.vel.y = Math.min(p.vel.y + 20 * dt, 3.5);
+        p.vel.y = Math.max(p.vel.y, -3);
+      } else {
+        p.vel.y -= 25 * dt;
+        if (jump && p.onGround) p.vel.y = 8.2;
+      }
+      p.minVy = Math.min(p.minVy, p.vel.y);
+      const r = moveBox(this.world, p.pos, p.vel, 0.3, 1.75, dt);
+      p.onGround = r.onGround;
+      if (r.onGround) {
+        if (p.minVy < -17 && !water) this.hurtPlayer(Math.floor((-p.minVy - 15) / 3));
+        p.minVy = 0;
+      }
+      if (water) p.minVy = 0;
+      if (p.pos.y < -20) { p.pos.copy(this.spawn); p.vel.set(0, 0, 0); }
+      // gentle step-up when walking into a 1-block ledge while holding forward
+      if (r.hitWall && p.onGround && len > 0.3 && this.isTouch) p.vel.y = 8.2; // auto-jump on touch screens
+    }
+
+    // health regen
+    p.regen += dt;
+    if (p.regen > 6 && p.hp < MAX_HP && !p.dead) { p.hp = Math.min(MAX_HP, p.hp + 1); p.regen = 0; this.updateHUD(); }
+
+    // block interaction
+    this.actionCooldown -= dt;
+    const hit = this.world.raycast(this.eye(), this.lookDir());
+    if (hit) {
+      this.highlight.visible = true;
+      this.highlight.position.set(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5);
+    } else this.highlight.visible = false;
+    if (this.mouse.left && hit && !this.gloomInSight()) {
+      if (this.mode === 'build') {
+        if (this.actionCooldown <= 0) { this.tryBreak(); this.actionCooldown = 0.25; }
+      } else {
+        const key = `${hit.x},${hit.y},${hit.z}`;
+        if (this.breakTarget !== key) { this.breakTarget = key; this.breakProgress = 0; }
+        this.breakProgress += dt;
+        if (Math.random() < dt * 6) this.audio.dig();
+        if (this.breakProgress >= BLOCKS[hit.block].hard) { this.tryBreak(); this.breakProgress = 0; }
+      }
+    } else this.breakProgress = 0;
+    const hard = hit ? BLOCKS[hit.block].hard : 1;
+    const frac = this.mode === 'adventure' && this.breakProgress > 0 ? Math.min(1, this.breakProgress / hard) : 0;
+    $('breakRing').style.setProperty('--p', frac);
+    $('breakRing').style.opacity = frac > 0 ? 1 : 0;
+    if (this.mouse.right && this.actionCooldown <= 0) { this.tryPlace(); this.actionCooldown = 0.25; }
+
+    this.world.updateDirty();
+
+    // cats
+    for (const c of this.cats) c.update(dt, this.world, p, this.glooms, this);
+    const near = this.nearestCat(2.6);
+    $('hint').textContent = near ? this.t.petHint(near.name) : '';
+
+    // city life and friends
+    this.net.update(dt);
+    if (this.crowd) this.crowd.update(dt, this);
+    if (this.traffic) {
+      const agents = [{ pos: p.pos, isPlayer: true }, ...this.crowd.people, ...this.cats, ...this.glooms, ...this.net.agents()];
+      this.traffic.update(dt, agents, p, this.audio);
+    }
+
+    // glooms
+    if (this.mode === 'adventure' && night && !p.dead) {
+      this.spawnTimer -= dt;
+      if (this.spawnTimer <= 0 && this.glooms.filter((g) => !g.dead).length < 5) {
+        this.spawnTimer = 7;
+        const a = Math.random() * Math.PI * 2, d = 14 + Math.random() * 8;
+        const x = p.pos.x + Math.cos(a) * d, z = p.pos.z + Math.sin(a) * d;
+        if (x > 1 && z > 1 && x < SIZE - 1 && z < SIZE - 1) {
+          const y = this.world.groundNear(x, p.pos.y, z);
+          if (y < HEIGHT - 1 && Math.abs(y - p.pos.y) < 4 && this.world.get(Math.floor(x), y, Math.floor(z)) === B.AIR && this.world.get(Math.floor(x), y - 1, Math.floor(z)) !== B.WATER)
+            this.glooms.push(new Gloom(this.scene, new THREE.Vector3(x, y, z)));
+        }
+      }
+    }
+    if (this.mode !== 'adventure') for (const g of this.glooms) g.leaving = true;
+    for (const g of this.glooms) g.update(dt, this.world, p, this);
+    this.glooms = this.glooms.filter((g) => { if (g.dead) { if (!g.leaving) this.burst(g.pos); g.dispose(); return false; } return true; });
+
+    // particles
+    if (this.bursts) {
+      for (const b of this.bursts) {
+        b.life -= dt;
+        const arr = b.m.geometry.attributes.position;
+        b.vels.forEach((v, i) => { v.y -= 6 * dt; arr.setXYZ(i, arr.getX(i) + v.x * dt, arr.getY(i) + v.y * dt, arr.getZ(i) + v.z * dt); });
+        arr.needsUpdate = true;
+        if (b.life <= 0) { this.scene.remove(b.m); b.m.geometry.dispose(); }
+      }
+      this.bursts = this.bursts.filter((b) => b.life > 0);
+    }
+
+    // hand bob
+    const moving = Math.hypot(p.vel.x, p.vel.z);
+    this.handBob = Math.max(0, this.handBob - dt * 5);
+    const tt = performance.now() / 1000;
+    this.hand.position.set(0.45, -0.38 + (p.onGround ? Math.sin(tt * 9) * 0.015 * Math.min(1, moving / 4) : 0) + this.handBob * 0.05, -0.75 + this.handBob * 0.08);
+
+    // toast
+    if (this.msgTimer > 0) { this.msgTimer -= dt; if (this.msgTimer <= 0) $('toast').classList.remove('show'); }
+
+    // autosave
+    this.saveTimer += dt;
+    if (this.saveTimer > 15) { this.saveTimer = 0; this.writeSave(); }
+  }
+}
+
+function readJSON(key) {
+  try { const s = localStorage.getItem(key); return s ? JSON.parse(s) : null; } catch { return null; }
+}
+
+function boot(data) {
+  // If browser storage is unavailable, fall back to the state the page host kept for us.
+  const hot = (data && data.saves) || {};
+  const game = new Game();
+  for (const l of LOCATIONS) if (!game.saves[l] && hot[l]) game.saves[l] = hot[l];
+  game.buildMenu();
+  window.game = game;
+  window.claude?.hot?.snapshot?.(() => { game.writeSave(); return { saves: game.saves }; });
+}
+if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data ?? {});
