@@ -122,3 +122,5 @@ body.touch #hint { bottom: 240px; }
 .how { margin-top: 4px; text-align: left; }
 .how summary { font-size: 15px; }
 .how li { font-size: 14px; padding: 4px 0; }
+.fine.warn { color: #c0392b; font-size: 16px; font-weight: 800; }
+#playBtn:disabled { opacity: .5; }

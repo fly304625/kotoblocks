@@ -44,7 +44,15 @@ class Game {
     this.noLock = this.isTouch;
     this.hadLock = false;
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    try {
+      this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    } catch (e) {
+      // no 3D support: show the menu with a friendly note instead of a blank card
+      console.warn(e);
+      this.noGL = true;
+      this.buildMenu();
+      return;
+    }
     this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     $('game').appendChild(this.renderer.domElement);
@@ -360,6 +368,7 @@ class Game {
     $('langBtn').textContent = this.settings.lang === 'uk' ? 'English' : 'Українська';
     $('soundBtn').textContent = `${t.sound}: ${this.settings.sound ? '🔊' : '🔇'}`;
     $('privacy').textContent = t.privacy;
+    if (this.noGL) { $('privacy').textContent = t.noGL; $('privacy').classList.add('warn'); $('playBtn').disabled = true; $('hostBtn').disabled = true; $('joinBtn').disabled = true; }
     $('pausedTitle').textContent = t.paused;
     $('resumeBtn').textContent = t.resume;
     $('menuBtn').textContent = t.menu;
