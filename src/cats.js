@@ -1,5 +1,5 @@
 // The three cat companions: Simon, Markiza and Mia.
-// Stylised box models, original designs inspired by the family's own cats.
+// Stylised box models of three original cat characters.
 import * as THREE from 'three';
 import { moveBox, inWater } from './world.js';
 
