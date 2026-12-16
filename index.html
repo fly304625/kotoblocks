@@ -55,9 +55,12 @@
     <details id="friendsBox" class="friends"><summary id="friendsTitle"></summary>
       <p id="friendsHint" class="fine"></p>
       <div id="netBox">
+        <div class="maxrow"><span id="maxLabel"></span><span id="maxSel" class="seg"><button data-n="2">2</button><button data-n="4">4</button><button data-n="6">6</button><button data-n="8">8</button></span></div>
+        <p id="maxHint" class="fine"></p>
         <button id="hostBtn" class="small wide"></button>
         <div class="row"><input id="codeInput" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="joinBtn" class="small"></button></div>
         <p id="netStatus" class="fine" aria-live="polite"></p>
+        <details class="how"><summary id="howTitle"></summary><ul id="howList" class="ctl"></ul></details>
       </div>
     </details>
     <div class="row"><button id="langBtn" class="small"></button><button id="soundBtn" class="small"></button></div>

@@ -22,7 +22,7 @@ class Game {
   constructor() {
     this.audio = new Audio();
     const navLang = (navigator.languages || [navigator.language || 'en']).some((l) => /^(uk|ru|be)\b/i.test(l)) ? 'uk' : 'en';
-    this.settings = Object.assign({ name: '', lang: navLang, sound: true, loc: 'city' }, readJSON(SETTINGS_KEY));
+    this.settings = Object.assign({ name: '', lang: navLang, sound: true, loc: 'city', maxPlayers: 4 }, readJSON(SETTINGS_KEY));
     if (!LOCATIONS.includes(this.settings.loc)) this.settings.loc = 'city';
     this.audio.muted = !this.settings.sound;
     this.saves = {};
@@ -378,6 +378,11 @@ class Game {
     $('friendsHint').textContent = this.netAllowed ? t.friendsHint : t.friendsOnlyWeb;
     $('netBox').style.display = this.netAllowed ? '' : 'none';
     $('hostBtn').textContent = t.host;
+    $('howTitle').textContent = t.howTitle;
+    $('howList').innerHTML = t.how.map((x) => `<li>${x}</li>`).join('');
+    $('maxLabel').textContent = t.maxPlayers;
+    $('maxHint').textContent = this.settings.maxPlayers > 4 ? t.maxHint : '';
+    $('maxSel').querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.n === this.settings.maxPlayers));
     $('joinBtn').textContent = t.join;
     $('codeInput').placeholder = t.codePh;
     $('roomPause').textContent = this.net.active && this.net.isHost ? t.roomCode(this.net.code) : '';
@@ -390,11 +395,12 @@ class Game {
       };
       const m = location.hash.match(/^#room-([A-Za-z0-9]{5})$/);
       if (m) { $('codeInput').value = m[1].toUpperCase(); $('friendsBox').open = true; }
+      $('maxSel').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; this.settings.maxPlayers = +b.dataset.n; this.saveSettings(); this.buildMenu(); };
       $('codeInput').addEventListener('input', (e) => { e.target.value = cleanCode(e.target.value); });
       $('hostBtn').onclick = () => {
         const code = newCode();
         this.play(false);
-        this.net.host(code);
+        this.net.host(code, this.settings.maxPlayers);
         this.updateHUD();
         this.toast(this.t.tellCode(code), 8);
       };
@@ -501,7 +507,7 @@ class Game {
     $('hearts').innerHTML = this.mode === 'adventure' ? Array.from({ length: MAX_HP }, (_, i) => `<span class="${i < hp ? 'full' : ''}">♥</span>`).join('') : '';
     $('clock').textContent = this.isNight() ? '🌙' : '☀️';
     $('stars').textContent = this.mode === 'adventure' ? `⭐ ${this.stars}` : '';
-    $('roomInfo').textContent = this.net.active ? (this.net.isHost ? this.t.roomCode(this.net.code) + ' · ' : '') + this.t.friendsCount(this.net.friends) : '';
+    $('roomInfo').textContent = this.net.active ? (this.net.isHost ? this.t.roomCode(this.net.code) + ' · ' : '') + this.t.friendsCount(this.net.friends) + (this.net.isHost ? ` / ${this.net.limit - 1}` : '') : '';
     $('playerName').textContent = this.settings.name;
   }
 

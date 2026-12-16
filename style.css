@@ -113,3 +113,12 @@ body.touch #hint { bottom: 240px; }
 @media (max-height: 520px) { .loc { min-height: 70px; } .sw { display: none; } }
 .overlay { display: flex; flex-direction: column; align-items: center; }
 .overlay > .card { margin: auto; flex: none; }
+
+.maxrow { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 800; margin: 2px 0 4px; flex-wrap: wrap; }
+.seg { display: inline-flex; background: #e6e0fb; border-radius: 14px; padding: 3px; gap: 3px; }
+.seg button { min-width: 44px; min-height: 40px; border-radius: 11px; font-weight: 900; font-size: 17px; background: transparent; }
+.seg button.on { background: #8e5be8; color: #fff; }
+#maxHint:empty { display: none; }
+.how { margin-top: 4px; text-align: left; }
+.how summary { font-size: 15px; }
+.how li { font-size: 14px; padding: 4px 0; }

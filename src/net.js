@@ -71,13 +71,14 @@ export class Net {
   get active() { return !!this.room; }
   get friends() { return this.avatars.size; }
 
-  open(code, isHost) {
+  open(code, isHost, limit = MAX_PLAYERS) {
+    this.limit = Math.max(2, Math.min(MAX_PLAYERS, limit | 0));
     this.close();
     this.code = code;
     this.isHost = isHost;
     this.hostPeer = null;
     this.welcomed = isHost;
-    this.room = joinRoom({ appId: APP_ID, password: 'kotoblocks-' + code, maxUsers: MAX_PLAYERS, identity: 'none' }, 'room-' + code);
+    this.room = joinRoom({ appId: APP_ID, password: 'kotoblocks-' + code, maxUsers: isHost ? this.limit : MAX_PLAYERS, identity: 'none' }, 'room-' + code);
     this.act = this.room.makeAction('m');
     this.act.onMessage((d, ctx) => { try { this.onMsg(d, ctx.peerId); } catch (e) { console.warn(e); } });
     this.room.onPeerJoin(({ peerId }) => this.onJoin(peerId));
@@ -88,7 +89,7 @@ export class Net {
     });
   }
 
-  host(code) { this.open(code, true); }
+  host(code, limit) { this.open(code, true, limit); }
 
   join(code, onFail) {
     this.onFail = onFail;
@@ -116,6 +117,7 @@ export class Net {
 
   onJoin(peerId) {
     const g = this.game;
+    if (this.isHost && this.avatars.size + 1 >= this.limit) { this.send({ t: 'full' }, peerId); return; }
     this.send({ t: 'hello', name: cleanName(g.settings.name) }, peerId);
     if (this.isHost && g.world) {
       this.send({ t: 'welcome', loc: g.world.loc, seed: g.world.seed, mode: g.mode, time: g.time, edits: [...g.world.edits] }, peerId);
@@ -142,6 +144,7 @@ export class Net {
     if (!d || typeof d !== 'object') return;
     const g = this.game;
     switch (d.t) {
+      case 'full': if (!this.isHost && !this.welcomed) this.fail('full'); break;
       case 'hello': { const a = this.avatar(peerId, d.name); a.setName(cleanName(d.name)); break; }
       case 'welcome':
         if (this.isHost || this.welcomed) return;

@@ -31,10 +31,18 @@ Each location is 192×192 blocks and is saved separately on your device.
   Pet a cat to get health back.
 
 ### Playing with friends
-Open *Play with friends → Create a room* and tell your friends the 5-letter code. They type it in and join your world
-(up to 8 players). There is no chat. Under the hood the game uses WebRTC through [Trystero](https://github.com/dmotz/trystero):
-browsers find each other through public Nostr relays (only an encrypted handshake goes there), and game data then flows directly
-between the players' browsers. Some strict school or mobile networks block direct connections.
+1. In the menu open **Play with friends** and choose how many players the room can hold: **2, 4, 6 or 8** (including you).
+   The choice is remembered. For 6–8 players it is better to create the room on a computer, because the host's device sends the city traffic to everyone.
+2. Press **Create a room**. Your current location opens, and a 5-letter room code appears at the top of the screen (and in the pause menu).
+3. Each friend opens the game, types the code and presses **Join**. They appear in your world. If the room is full, they see a message.
+4. Everyone sees each other with their names above their heads, and blocks you build or break appear for everyone.
+   Cars and people in the city follow the host's copy, so they move the same for all players. Each player has their own cats.
+5. The world is saved only on the host's device. Friends visit it and nothing is saved on theirs. When the host returns to the menu, the room closes for everyone.
+
+There is no chat, only playing together. How it connects: the game uses WebRTC through [Trystero](https://github.com/dmotz/trystero).
+Browsers find each other through public Nostr relays (only an encrypted handshake goes there, protected by the room code), and game data then flows
+directly between the players' browsers. There is no game server. Some strict school or mobile networks block direct connections; then try another network.
+Playing with friends works in the online version, not in the offline single-file copy.
 
 ### Controls
 | Keyboard and mouse | Touch |
@@ -87,10 +95,18 @@ not affiliated with any other game or company.
   Погладь котика, щоб відновити здоров'я.
 
 ### Гра з друзями
-Натисни *Грати з друзями → Створити кімнату* і скажи друзям код із 5 символів. Вони вводять його і з'являються у твоєму світі
-(до 8 гравців). Чату немає. Гра з'єднує браузери напряму через WebRTC (бібліотека [Trystero](https://github.com/dmotz/trystero)):
-гравці знаходять одне одного через публічні Nostr-сервери (туди йде лише зашифроване «рукостискання»), а дані гри передаються
-безпосередньо між браузерами. Деякі шкільні чи мобільні мережі блокують пряме з'єднання.
+1. У меню відкрий **Грати з друзями** і вибери, скільки гравців може бути в кімнаті: **2, 4, 6 або 8** (разом з тобою).
+   Вибір запам'ятовується. Для 6–8 гравців краще створювати кімнату на комп'ютері, бо пристрій господаря передає всім рух машин і людей у місті.
+2. Натисни **Створити кімнату**. Відкриється вибрана локація, а вгорі екрана (і в меню паузи) з'явиться код кімнати з 5 символів.
+3. Кожен друг відкриває гру, вводить код і натискає **Приєднатися**. Він з'являється у твоєму світі. Якщо кімната заповнена, він побачить повідомлення.
+4. Усі бачать одне одного з іменами над головою, а збудовані чи зламані блоки з'являються в усіх.
+   Машини й люди в місті рухаються за копією господаря, тож у всіх однаково. Котики в кожного гравця свої.
+5. Світ зберігається лише на пристрої господаря. Друзі приходять у гості, і в них нічого не зберігається. Коли господар виходить у меню, кімната закривається для всіх.
+
+Чату немає, тільки спільна гра. Як це з'єднується: гра використовує WebRTC через бібліотеку [Trystero](https://github.com/dmotz/trystero).
+Браузери знаходять одне одного через публічні Nostr-сервери (туди йде лише зашифроване «рукостискання», захищене кодом кімнати), а далі дані гри
+передаються напряму між браузерами гравців. Свого сервера в гри немає. Деякі шкільні чи мобільні мережі блокують пряме з'єднання, тоді спробуйте іншу мережу.
+Гра з друзями працює в онлайн-версії, а не в офлайн-копії з одного файлу.
 
 ### Керування
 | Клавіатура й мишка | Сенсорний екран |
