@@ -9,7 +9,7 @@ import { mulberry32 } from './noise.js';
 
 const APP_ID = 'kotoblocks.github.io/v1';
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-export const MAX_PLAYERS = 4;
+export const MAX_PLAYERS = 8;
 
 export function newCode() {
   const a = new Uint32Array(5);
@@ -180,7 +180,7 @@ export class Net {
     }
     this.tickT -= dt;
     if (this.isHost && this.tickT <= 0 && this.avatars.size) {
-      this.tickT = 0.2;
+      this.tickT = this.avatars.size > 3 ? 0.3 : 0.2;
       this.send({ t: 'tick', time: g.time, cars: g.traffic ? g.traffic.snapshot() : null, ppl: g.crowd ? g.crowd.snapshot() : null });
     }
   }

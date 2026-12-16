@@ -21,7 +21,8 @@ const $ = (id) => document.getElementById(id);
 class Game {
   constructor() {
     this.audio = new Audio();
-    this.settings = Object.assign({ name: '', lang: 'uk', sound: true, loc: 'city' }, readJSON(SETTINGS_KEY));
+    const navLang = (navigator.languages || [navigator.language || 'en']).some((l) => /^(uk|ru|be)\b/i.test(l)) ? 'uk' : 'en';
+    this.settings = Object.assign({ name: '', lang: navLang, sound: true, loc: 'city' }, readJSON(SETTINGS_KEY));
     if (!LOCATIONS.includes(this.settings.loc)) this.settings.loc = 'city';
     this.audio.muted = !this.settings.sound;
     this.saves = {};
