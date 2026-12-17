@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { joinRoom } from 'trystero';
 import { buildFigure } from './people.js';
+import { buildRideMesh } from './rides.js';
 import { makeLabel } from './cats.js';
 import { mulberry32 } from './noise.js';
 
@@ -24,6 +25,7 @@ function hash(s) { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.
 
 class Avatar {
   constructor(scene, name) {
+    this.name = name;
     const fig = buildFigure(mulberry32(hash(name)), false);
     Object.assign(this, fig);
     this.label = makeLabel(name);
@@ -35,6 +37,18 @@ class Avatar {
     this.target = null;
     this.yaw = 0;
     this.walk = 0;
+  }
+  setRide(code, roll) {
+    if (code < 0 || code > 99) code = 0;
+    if (code !== this.rideCode) {
+      if (this.ride) this.g.remove(this.ride.g);
+      this.ride = code ? buildRideMesh(code) : null;
+      if (this.ride) { this.ride.g.rotation.y = 0; this.g.add(this.ride.g); }
+      this.rideCode = code;
+      for (const o of this.g.children) if (o !== this.label && (!this.ride || o !== this.ride.g)) o.visible = !code;
+    }
+    if (this.ride && this.ride.body) { this.ride.body.rotation.z = roll || 0; this.ride.prop.rotation.z += 0.9; }
+    this.label.position.y = code ? 3.0 : 2.15;
   }
   setName(name) { this.g.remove(this.label); this.label = makeLabel(name); this.label.position.set(0, 2.15, 0); this.g.add(this.label); }
   update(dt) {
@@ -157,7 +171,7 @@ export class Net {
           edits: Array.isArray(d.edits) ? d.edits.filter((e) => Array.isArray(e) && e.length === 2).map(([i, b]) => [num(i) | 0, num(b) | 0]) : [],
         });
         break;
-      case 'p': if (g.world) this.avatar(peerId, '…').target = [num(d.x), num(d.y), num(d.z), num(d.yaw)]; break;
+      case 'p': if (g.world) { const a = this.avatar(peerId, '…'); a.target = [num(d.x), num(d.y), num(d.z), num(d.yaw)]; a.setRide(num(d.r) | 0, num(d.rr)); } break;
       case 'set': if (g.world && (this.welcomed)) g.world.set(num(d.x) | 0, num(d.y) | 0, num(d.z) | 0, num(d.b) & 31); break;
       case 'tick':
         if (this.isHost || peerId !== this.hostPeer || !g.world) return;
@@ -179,7 +193,8 @@ export class Net {
     if (this.sendT <= 0 && this.avatars.size) {
       this.sendT = 0.1;
       const p = g.player.pos;
-      this.send({ t: 'p', x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), yaw: +g.player.yaw.toFixed(2) });
+      const ride = g.riding;
+      this.send({ t: 'p', x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), yaw: +g.player.yaw.toFixed(2), r: ride ? ride.code : 0, rr: ride && ride.kind === 'plane' ? +ride.roll.toFixed(2) : 0 });
     }
     this.tickT -= dt;
     if (this.isHost && this.tickT <= 0 && this.avatars.size) {

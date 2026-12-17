@@ -64,6 +64,7 @@ export class World {
     const i = this.idx(x, y, z);
     this.data[i] = b;
     this.edits.set(i, b);
+    if (this.onChange) this.onChange(x, z);
     const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK);
     this.markDirty(cx, cz);
     const lx = x - cx * CHUNK, lz = z - cz * CHUNK;
@@ -204,11 +205,6 @@ export class World {
       }
       S(x, G, z, top);
     }
-    // edge greenery
-    for (let i = 3; i < SIZE - 3; i += 5) {
-      if (rand() < 0.7) this.tree(i, 0); if (rand() < 0.7) this.tree(i, SIZE - 1);
-      if (rand() < 0.7) this.tree(0, i); if (rand() < 0.7) this.tree(SIZE - 1, i);
-    }
     // lots
     this.lotKinds = [];
     for (let li = 0; li < LOTS.length; li++) {
@@ -221,29 +217,93 @@ export class World {
           this.lamp(x0, z0 + o); this.lamp(x0 + LOT_W - 1, z0 + o);
         }
         const ix = x0 + 2, iz = z0 + 2; // inner 21x21
+        // downtown in the middle: the closer to the centre, the taller and denser
+        const ring = Math.max(Math.abs(li - 2.5), Math.abs(lj - 2.5)); // 0.5 centre .. 2.5 edge
         let kind;
-        if (li === 2 && lj === 2) kind = 'park';
-        else if (li === 3 && lj === 2) kind = 'tower';
-        else { const r = rand(); kind = r < 0.15 ? 'park' : r < 0.4 ? 'tower' : 'quads'; }
+        const r = rand();
+        if (li === 2 && lj === 2) kind = 'square';
+        else if (li === 2 && lj === 1) kind = 'airfield';
+        else if (ring < 1) kind = 'tower';
+        else if (ring < 2) kind = r < 0.55 ? 'tower' : r < 0.94 ? 'quads' : 'park';
+        else kind = r < 0.2 ? 'tower' : r < 0.92 ? 'quads' : 'park';
         this.lotKinds[li][lj] = kind;
-        if (kind === 'park') this.park(ix, iz, li === 2 && lj === 2);
+        if (kind === 'square') this.square(ix, iz);
+        else if (kind === 'airfield') this.airfield(ix, iz);
+        else if (kind === 'park') this.park(ix, iz, false);
         else if (kind === 'tower') {
-          const w = 11 + Math.floor(rand() * 5), dd = 11 + Math.floor(rand() * 5);
-          const bx = ix + Math.floor((21 - w) / 2), bz = iz + Math.floor((21 - dd) / 2);
           this.plaza(ix, iz, 21, 21);
-          this.tower(bx, bz, w, dd, 12 + Math.floor(rand() * 7) * 3, rand() < 0.5 ? 0 : 2);
+          const hTall = ring < 1 ? 27 + Math.floor(rand() * 3) * 3 : ring < 2 ? 15 + Math.floor(rand() * 4) * 3 : 12 + Math.floor(rand() * 3) * 3;
+          const style = Math.floor(rand() * 4);
+          if (ring >= 1 && rand() < 0.4) {
+            // two slimmer towers side by side
+            const h2 = Math.max(9, hTall - 3 * Math.floor(rand() * 3));
+            this.tower(ix + 1, iz + 3, 9, 13, hTall, style);
+            this.tower(ix + 11, iz + 3, 9, 13, h2, (style + 1) % 4);
+          } else {
+            const w = 13 + Math.floor(rand() * 4), dd = 13 + Math.floor(rand() * 4);
+            const bx = ix + Math.floor((21 - w) / 2), bz = iz + Math.floor((21 - dd) / 2);
+            this.tower(bx, bz, w, dd, hTall, style);
+          }
+          // a few city details on the plaza
+          this.lamp(ix + 1, iz + 1); this.lamp(ix + 19, iz + 1);
         } else {
+          this.plaza(ix, iz, 21, 21);
           for (let qx = 0; qx < 2; qx++) for (let qz = 0; qz < 2; qz++) {
             const qx0 = ix + qx * 11, qz0 = iz + qz * 11;
             const door = qz === 0 ? 3 : 1; // 3: -z side, 1: +z side
-            const r = rand();
-            if (r < 0.45) this.house(qx0 + 1, qz0 + 1, 8, 8, door);
-            else if (r < 0.8) this.shop(qx0 + 1, qz0 + 1, 8, 8, door);
+            const rr = rand();
+            if (rr < 0.4) this.house(qx0 + 1, qz0 + 1, 8, 8, door);
+            else if (rr < 0.9) this.shop(qx0 + 1, qz0 + 1, 8, 8, door);
             else this.yard(qx0, qz0, 10);
           }
         }
       }
     }
+  }
+
+  // a small airfield: a runway with markings and a windsock; the plane waits here
+  airfield(x0, z0) {
+    const S = this.S;
+    for (let x = 0; x < 21; x++) for (let z = 0; z < 21; z++) {
+      let b = z >= 6 && z <= 14 ? B.ASPHALT : B.GRASS;
+      if (z === 10 && x % 4 < 2) b = B.LINE_X;
+      if ((z === 6 || z === 14)) b = B.SIDEWALK;
+      S(x0 + x, G, z0 + z, b);
+    }
+    for (let y = G + 1; y <= G + 4; y++) S(x0 + 1, y, z0 + 1, B.CONCRETE);
+    S(x0 + 2, G + 4, z0 + 1, B.CANDY); S(x0 + 3, G + 4, z0 + 1, B.PLASTER); S(x0 + 4, G + 4, z0 + 1, B.CANDY);
+    for (const x of [0, 5, 10, 15, 20]) { S(x0 + x, G + 1, z0 + 5, B.LAMP); S(x0 + x, G + 1, z0 + 15, B.LAMP); }
+    this.planeSpot = { x: x0 + 10.5, y: G + 1, z: z0 + 10.5, h: Math.PI / 2 };
+  }
+
+  // central square with a fountain, benches, flower beds and lamps
+  square(x0, z0) {
+    const S = this.S;
+    for (let x = 0; x < 21; x++) for (let z = 0; z < 21; z++) {
+      const chk = ((x >> 1) + (z >> 1)) & 1;
+      S(x0 + x, G, z0 + z, chk ? B.SIDEWALK : B.STONE);
+    }
+    const cx = x0 + 10, cz = z0 + 10;
+    // fountain: round basin, water, a pillar with a glowing top and falling water
+    for (let dx = -4; dx <= 4; dx++) for (let dz = -4; dz <= 4; dz++) {
+      const d2 = dx * dx + dz * dz;
+      if (d2 > 18) continue;
+      if (d2 > 11) S(cx + dx, G + 1, cz + dz, B.CONCRETE);
+      else { S(cx + dx, G, cz + dz, B.WATER); S(cx + dx, G - 1, cz + dz, B.CONCRETE); }
+    }
+    for (let y = G; y <= G + 3; y++) S(cx, y, cz, B.CONCRETE);
+    S(cx, G + 4, cz, B.LAMP);
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) S(cx + dx, G + 3, cz + dz, B.WATER);
+    // flower beds in the corners and benches facing the fountain
+    for (const [fx, fz] of [[1, 3], [17, 3], [1, 15], [17, 15]]) { // the rows at the north and south edge stay free for parked cars
+      for (let dx = 0; dx < 3; dx++) for (let dz = 0; dz < 3; dz++) {
+        S(x0 + fx + dx, G, z0 + fz + dz, B.GRASS);
+        if ((dx + dz) % 2 === 0) S(x0 + fx + dx, G + 1, z0 + fz + dz, (dx + dz) % 4 === 0 ? B.CANDY : B.SUN);
+      }
+    }
+    for (const [bx, bz, along] of [[cx - 2, z0 + 3, 'x'], [cx - 2, z0 + 17, 'x'], [x0 + 3, cz - 2, 'z'], [x0 + 17, cz - 2, 'z']])
+      for (let k = 0; k < 5; k++) S(along === 'x' ? bx + k : bx, G + 1, along === 'x' ? bz : bz + k, B.PLANKS);
+    for (const [lx, lz] of [[5, 5], [15, 5], [5, 15], [15, 15]]) this.lamp(x0 + lx, z0 + lz);
   }
 
   lamp(x, z) { for (let y = G + 1; y <= G + 3; y++) this.S(x, y, z, B.CONCRETE); this.S(x, G + 4, z, B.LAMP); }
@@ -265,8 +325,10 @@ export class World {
 
   plaza(x0, z0, w, d) { for (let x = x0; x < x0 + w; x++) for (let z = z0; z < z0 + d; z++) this.S(x, G, z, B.SIDEWALK); }
 
-  yard(x0, z0, n) {
-    for (let k = 0; k < 2; k++) this.tree(x0 + 2 + Math.floor(this.rand() * (n - 4)), z0 + 2 + Math.floor(this.rand() * (n - 4)));
+  yard(x0, z0, n) { // a little courtyard: a lawn, one tree and a bench
+    for (let x = 2; x < n - 2; x++) for (let z = 2; z < n - 2; z++) this.S(x0 + x, G, z0 + z, B.GRASS);
+    this.tree(x0 + (n >> 1), z0 + (n >> 1));
+    for (let k = 3; k < n - 3; k++) this.S(x0 + k, G + 1, z0 + 1, B.PLANKS);
   }
 
   park(x0, z0, spawnPark) {
@@ -363,11 +425,20 @@ export class World {
   }
 
   tower(x0, z0, w, d, h, style) {
-    const wallB = style ? B.PLASTER : B.CONCRETE;
-    this.shell(x0, z0, w, d, h, (x, z, lv, corner) => {
-      if (corner || lv % 3 === 0) return wallB;
+    // 0 concrete office, 1 plaster flats, 2 glass skyscraper, 3 brick flats
+    const wallB = [B.CONCRETE, B.PLASTER, B.BLUE, B.BRICK][style % 4];
+    this.shell(x0, z0, w, d, h, (x, z, lv, corner, along) => {
+      if (corner) return style === 2 ? B.CONCRETE : wallB;
+      if (style === 2) return lv % 3 === 0 && lv > 0 ? B.CONCRETE : B.WINDOW;
+      if (lv % 3 === 0) return wallB;
+      if (style === 1 || style === 3) return along % 3 === 0 ? wallB : B.WINDOW;
       return B.WINDOW;
     }, B.CONCRETE, 3);
+    if (h >= 27) { // antenna with a light on the tallest towers
+      const ax = x0 + (w >> 1), az = z0 + (d >> 1);
+      for (let y = G + 2 + h; y < Math.min(HEIGHT - 1, G + 6 + h); y++) this.S(ax, y, az, B.CONCRETE);
+      this.S(ax, Math.min(HEIGHT - 1, G + 6 + h), az, B.LAMP);
+    }
     for (let x = x0; x < x0 + w; x++) for (let z = z0; z < z0 + d; z++) {
       this.S(x, G + 1 + h, z, B.ROOF);
       if (x === x0 || z === z0 || x === x0 + w - 1 || z === z0 + d - 1) this.S(x, G + 2 + h, z, wallB);
@@ -390,8 +461,8 @@ export class World {
 
   findSpawn() {
     this.spawnYaw = -Math.PI / 2;
-    // city: in the central park, next to the big street, looking at the traffic
-    if (this.loc === 'city') return new THREE.Vector3(LOTS[2] + 21.5, G + 1, LOTS[2] + 16.5);
+    // city: on the central square, looking down the main street at the skyscrapers
+    if (this.loc === 'city') return new THREE.Vector3(LOTS[2] + 18.5, G + 1, LOTS[2] + 10.5);
     this.spawnYaw = 0;
     const c = SIZE / 2;
     for (let r = 0; r < SIZE / 2; r++) {

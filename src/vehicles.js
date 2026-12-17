@@ -28,7 +28,7 @@ function part(g, w, h, d, color, x, y, z, basic) {
   return m;
 }
 
-function buildVehicle(kind, color) {
+export function buildVehicle(kind, color) {
   const g = new THREE.Group();
   const wheels = [];
   const wheel = (x, z) => {
@@ -258,6 +258,7 @@ export class Traffic {
 
   // gently push the player out of a vehicle body
   pushPlayer(v, player) {
+    if (player.riding) return;
     {
       const rx = player.pos.x - v.pos.x, rz = player.pos.z - v.pos.z;
       const along = rx * v.fwd.x + rz * v.fwd.z, lat = rx * v.fwd.z - rz * v.fwd.x;

@@ -149,3 +149,33 @@ body.touch #hint { bottom: 240px; }
 #fsBtn { display: none; }
 #fsBtn.can { display: inline-block; }
 #game, #hud { touch-action: none; }
+
+/* map */
+#minimap { position: absolute; top: 52px; right: 12px; width: 140px; height: 140px; border-radius: 18px; border: 3px solid rgba(255,255,255,.75); box-shadow: 0 3px 10px rgba(0,0,0,.35); pointer-events: auto; cursor: pointer; background: #2b3550; touch-action: none; }
+body.touch #minimap { right: 76px; width: 118px; height: 118px; }
+#bigmap { position: absolute; inset: 0; background: rgba(20,26,44,.72); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; pointer-events: auto; z-index: 3; touch-action: none; }
+#bigmap.hidden { display: none; }
+#bigmapCanvas { border-radius: 18px; border: 4px solid #fff; box-shadow: 0 6px 24px rgba(0,0,0,.5); image-rendering: pixelated; }
+#bigmapHint { color: #fff; font-weight: 800; font-size: 16px; text-shadow: 0 2px 3px rgba(0,0,0,.6); text-align: center; }
+@media (max-height: 480px) {
+  #minimap { width: 96px; height: 96px; top: 46px; }
+  body.touch #minimap { width: 96px; height: 96px; right: 72px; }
+  #bigmapHint { font-size: 13px; }
+}
+
+/* riding */
+#rideBtn { position: absolute; left: 50%; bottom: 165px; transform: translateX(-50%); padding: 10px 22px; border-radius: 22px; border: 3px solid #fff; background: rgba(255,77,125,.9); color: #fff; font-size: 20px; font-weight: 900; pointer-events: auto; box-shadow: 0 4px 12px rgba(0,0,0,.35); white-space: nowrap; cursor: pointer; touch-action: none; }
+#rideBtn.hidden { display: none; }
+body.touch #rideBtn { bottom: 290px; }
+body.riding #cross, body.riding #hotbar, body.riding #blockName, body.riding #hint, body.riding #breakRing { display: none; }
+body.riding #btnPet, body.riding #btnPlace, body.riding #btnBreak { visibility: hidden; }
+body.riding #rideBtn { bottom: 24px; }
+body.touch.riding #rideBtn { bottom: 24px; }
+body.riding #btnJump::after { content: "📯"; }
+body.riding #btnJump { font-size: 0; }
+body.riding #btnJump::after { font-size: 30px; }
+@media (max-height: 480px) {
+  #rideBtn { font-size: 16px; padding: 7px 16px; bottom: 110px; }
+  body.touch #rideBtn { bottom: 110px; left: 50%; }
+  body.riding #rideBtn, body.touch.riding #rideBtn { bottom: 14px; }
+}

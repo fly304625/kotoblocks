@@ -14,7 +14,7 @@ export const STRINGS = {
     ctl: [
       ['W A S D', 'ходити'], ['Пробіл', 'стрибнути / плисти'], ['Shift', 'бігти'],
       ['Ліва кнопка', 'ламати блок / відганяти Темнюка'], ['Права кнопка', 'поставити блок'],
-      ['1–9, 0, коліщатко', 'вибрати блок'], ['E', 'погладити котика'], ['Esc', 'пауза'],
+      ['1–9, 0, коліщатко', 'вибрати блок'], ['E', 'погладити котика'], ['M', 'велика карта'], ['F', 'сісти в машину або літак / вийти'], ['Esc', 'пауза'],
     ],
     ctlTouch: [
       ['Джойстик зліва', 'ходити (до краю = бігти)'], ['Тягни пальцем по екрану', 'озиратися'],
@@ -23,6 +23,12 @@ export const STRINGS = {
     ],
     hello: (n) => `Привіт, ${n}!`,
     petHint: (c) => `Натисни E, щоб погладити: ${c}`,
+    mapHint: 'Червона стрілка: це ти. Сірі, чорні й білі крапки: коти. Жовті: машини міста, сині: твої машини й літак. Фіолетові: друзі. Торкнись, щоб закрити (або M).',
+    rideCar: '🚗 Сісти в машину', ridePlane: '✈️ Сісти в літак', rideExit: '🚶 Вийти',
+    carHelp: 'W: їхати, S: гальмо й назад, A/D: кермо, Shift: швидше, пробіл: сигнал',
+    carHelpTouch: 'Джойстик вгору: їхати, вниз: назад, вбік: кермо. 📯: сигнал',
+    planeHelp: 'W: злетіти й вгору, S: вниз і сісти, A/D: поворот, Shift: швидше',
+    planeHelpTouch: 'Джойстик вгору: злетіти й набрати висоту, вниз: знизитись і сісти, вбік: поворот',
     petted: (c) => `${c} муркоче. +2 здоров'я`,
     night: 'Настає ніч… Темнюки виходять гуляти!',
     day: 'Ранок! Темнюки тікають від сонця.',
@@ -84,7 +90,7 @@ export const STRINGS = {
     ctl: [
       ['W A S D', 'walk'], ['Space', 'jump / swim'], ['Shift', 'run'],
       ['Left click', 'break a block / shoo a Gloom'], ['Right click', 'place a block'],
-      ['1–9, 0, wheel', 'choose a block'], ['E', 'pet a cat'], ['Esc', 'pause'],
+      ['1–9, 0, wheel', 'choose a block'], ['E', 'pet a cat'], ['M', 'big map'], ['F', 'get in a car or the plane / get out'], ['Esc', 'pause'],
     ],
     ctlTouch: [
       ['Left joystick', 'walk (push to the edge to run)'], ['Drag on the screen', 'look around'],
@@ -93,6 +99,12 @@ export const STRINGS = {
     ],
     hello: (n) => `Hi, ${n}!`,
     petHint: (c) => `Press E to pet ${c}`,
+    mapHint: 'Red arrow: you. Grey, black and white dots: cats. Yellow: city cars, blue: your cars and the plane. Purple: friends. Tap to close (or M).',
+    rideCar: '🚗 Get in the car', ridePlane: '✈️ Get in the plane', rideExit: '🚶 Get out',
+    carHelp: 'W: drive, S: brake and reverse, A/D: steer, Shift: faster, Space: horn',
+    carHelpTouch: 'Stick up: drive, down: reverse, sideways: steer. 📯: horn',
+    planeHelp: 'W: take off and climb, S: go down and land, A/D: turn, Shift: faster',
+    planeHelpTouch: 'Stick up: take off and climb, down: go down and land, sideways: turn',
     petted: (c) => `${c} is purring. +2 health`,
     night: 'Night is falling… the Glooms come out to play!',
     day: 'Morning! The Glooms run away from the sun.',

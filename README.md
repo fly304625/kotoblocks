@@ -15,15 +15,23 @@ Works on computers (keyboard and mouse) and on phones and tablets (touch control
 | ![A city street with cats](docs/city.jpg) | ![The city from above](docs/city-air.jpg) |
 | ![The city at night](docs/city-night.jpg) | ![The main menu](docs/menu.jpg) |
 | ![Cat Island](docs/island.jpg) | ![Snowy Valley](docs/snow.jpg) |
+| ![Flying the plane over the city](docs/plane.jpg) | ![The big map](docs/map.jpg) |
 
 ### Locations
-- **City:** streets with lane markings and crossings, houses, shops, towers with stairs inside, parks and street lamps.
+- **City:** streets with lane markings and crossings, a downtown of skyscrapers around a central square with a fountain, houses, shops, towers with stairs inside, small parks and street lamps. A minimap in the corner; tap it (or press M) for the big map.
   Cars, vans and buses drive around and stop for you, your cats and people. People stroll on the sidewalks and say hello.
   At night the windows light up.
 - **Cat Island:** forests, hills, beaches and the sea.
 - **Snowy Valley:** pine trees, a frozen lake, mountains all around and a snowman.
 
 Each location is 192×192 blocks and is saved separately on your device.
+
+### Cars and the plane
+- Three cars wait on the central square of the city, and a small plane waits on the airfield just north of it. In the island and the snowy valley the plane stands near the start.
+- Walk up to one and press **F** (or tap the **Get in** button). Press **F** again to get out.
+- Car: **W** drive, **S** brake and reverse, **A/D** steer, **Shift** faster, **Space** horn. On a phone: stick up to drive, down to reverse, sideways to steer, 📯 for the horn. The car stops by itself for people and other cars.
+- Plane: **W** (stick up) to take off and climb, **S** (stick down) to go down and land, **A/D** (stick sideways) to turn. It can't crash: if a building is in the way, the plane climbs over it. If you get out in the air, the plane lands gently first.
+- Your cars and the plane are blue on the map. Friends see you driving or flying.
 
 ### Modes
 - **Building:** unlimited blocks, nobody bothers you.
@@ -52,6 +60,7 @@ Playing with friends works in the online version, not in the offline single-file
 | Left click break, right click place | ⛏ break (hold), 🧱 place, ⬆ jump |
 | 1–9, 0 or wheel: pick a block | Tap a block at the bottom |
 | E pet a cat, Esc pause | 🐾 pet a cat, ⏸ pause |
+| M big map | tap the minimap |
 
 ### Run it yourself
 Serve the folder with any static web server, e.g. `python3 -m http.server`, and open `http://localhost:8000`. There is no build step.
@@ -81,13 +90,20 @@ not affiliated with any other game or company.
 Нічого не треба встановлювати й реєструватися, реклами немає.
 
 ### Локації
-- **Місто:** вулиці з розміткою й зебрами, будинки, крамниці, багатоповерхівки зі сходами всередині, парки й ліхтарі.
+- **Місто:** вулиці з розміткою й зебрами, центр із хмарочосами навколо площі з фонтаном, будинки, крамниці, багатоповерхівки зі сходами всередині, невеликі парки й ліхтарі. Мінікарта в кутку; торкнись її (або натисни M), щоб відкрити велику карту.
   Їздять машини, фургони й автобуси, які зупиняються перед тобою, котами й людьми. Люди гуляють тротуарами й вітаються.
   Вночі світяться вікна.
 - **Котячий острів:** ліси, пагорби, пляжі й море.
 - **Сніжна долина:** ялинки, замерзле озеро, гори довкола й сніговик.
 
 Кожна локація має розмір 192×192 блоки й зберігається окремо на твоєму пристрої.
+
+### Машини й літак
+- Три машини стоять на центральній площі міста, а маленький літак чекає на аеродромі одразу на північ від неї. На острові й у сніговій долині літак стоїть біля старту.
+- Підійди до машини чи літака й натисни **F** (або торкнись кнопки **Сісти**). Ще раз **F**, щоб вийти.
+- Машина: **W** їхати, **S** гальмо й назад, **A/D** кермо, **Shift** швидше, **пробіл** сигнал. На телефоні: джойстик вгору їхати, вниз назад, вбік кермо, 📯 сигнал. Машина сама зупиняється перед людьми й іншими машинами.
+- Літак: **W** (джойстик вгору) злетіти й набрати висоту, **S** (джойстик вниз) знизитись і сісти, **A/D** (джойстик вбік) поворот. Розбитися не можна: якщо попереду будинок, літак перелітає через нього. Якщо вийти в повітрі, літак спершу м'яко сідає.
+- Твої машини й літак на карті сині. Друзі бачать, як ти їдеш чи летиш.
 
 ### Режими
 - **Будування:** блоків скільки завгодно, ніхто не заважає.
@@ -116,6 +132,7 @@ not affiliated with any other game or company.
 | Ліва кнопка ламає, права ставить блок | ⛏ ламати (тримай), 🧱 поставити, ⬆ стрибнути |
 | 1–9, 0 або коліщатко: вибір блока | Торкнись блока внизу |
 | E погладити котика, Esc пауза | 🐾 погладити котика, ⏸ пауза |
+| M велика карта | торкнись мінікарти |
 
 ### Приватність
 Без акаунтів, реклами й аналітики. Ім'я і світи зберігаються лише у твоєму браузері.

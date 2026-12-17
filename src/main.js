@@ -9,9 +9,11 @@ import { makeAtlasCanvas, makeEmissiveCanvas, makeAtlasTexture, tileUV, blockIco
 import { Cat, CAT_DEFS } from './cats.js';
 import { Gloom } from './glooms.js';
 import { Audio } from './audio.js';
+import { GameMap } from './map.js';
+import { Rides, PLANE } from './rides.js';
 import { STRINGS } from './i18n.js';
 
-const saveKey = (loc) => `kotoblocks.save.${loc}.v2`;
+const saveKey = (loc) => `kotoblocks.save.${loc}.${loc === "city" ? "v3" : "v2"}`;
 const SETTINGS_KEY = 'kotoblocks.settings.v1';
 const DAY_LENGTH = 480; // seconds for a full day + night
 const MAX_HP = 10;
@@ -77,6 +79,7 @@ class Game {
     this.makeHighlight();
     this.makeHand();
 
+    this.map = new GameMap(this);
     this.bindInput();
     this.buildMenu();
     window.addEventListener('resize', () => this.onResize());
@@ -101,6 +104,8 @@ class Game {
     this.traffic = loc === 'city' ? new Traffic(this.scene, this.world, seed) : null;
     this.crowd = loc === 'city' ? new Crowd(this.scene, this.world, seed) : null;
     this.makeOutskirts(loc);
+    this.rides = new Rides(this.scene, this.world);
+    this.riding = null;
     this.player = {
       pos: sv ? new THREE.Vector3(sv.player.x, sv.player.y, sv.player.z) : this.spawn.clone(),
       vel: new THREE.Vector3(), yaw: sv ? sv.player.yaw : this.world.spawnYaw, pitch: sv ? sv.player.pitch : -0.1,
@@ -117,6 +122,7 @@ class Game {
       c.pos.y = this.world.groundNear(c.pos.x, this.player.pos.y, c.pos.z);
       return c;
     });
+    this.map.build(this.world);
     this.saveTimer = 0;
     this.updateHotbar();
     this.updateHUD();
@@ -129,6 +135,8 @@ class Game {
     for (const g of this.glooms) g.dispose();
     this.glooms = [];
     this.traffic?.dispose();
+    if (this.riding) this.exitRide(true);
+    this.rides?.dispose();
     this.crowd?.dispose();
     this.scene.remove(this.outskirts);
     this.world = null;
@@ -226,6 +234,9 @@ class Game {
         if (n < PLACEABLE.length) { this.selected = n; this.updateHotbar(); }
       }
       if (e.code === 'KeyE') this.tryPet();
+      if (e.code === 'KeyM') this.map.toggle();
+      if (e.code === 'KeyF') this.toggleRide();
+      if (e.code === 'Space' && this.riding) this.audio.honk(this.riding.kind === 'plane');
       if (e.code === 'Space') e.preventDefault();
     });
     document.addEventListener('keyup', (e) => this.keys.delete(e.code));
@@ -329,7 +340,9 @@ class Game {
       const up = () => { el.classList.remove('down'); off && off(); };
       el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     };
-    hold('btnJump', () => (this.touch.jump = true), () => (this.touch.jump = false));
+    hold('btnJump', () => { if (this.riding) this.audio.honk(this.riding.kind === 'plane'); else this.touch.jump = true; }, () => (this.touch.jump = false));
+    $('rideBtn').addEventListener('pointerdown', (e) => e.stopPropagation());
+    $('rideBtn').addEventListener('click', (e) => { e.stopPropagation(); this.audio.ensure(); this.toggleRide(); });
     hold('btnBreak', () => { this.mouse.left = true; this.onLeftDown(); }, () => { this.mouse.left = false; this.breakProgress = 0; });
     hold('btnPlace', () => { this.mouse.right = true; this.tryPlace(); this.actionCooldown = 0.35; }, () => (this.mouse.right = false));
     hold('btnPet', () => this.tryPet());
@@ -449,7 +462,7 @@ class Game {
 
   saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings)); }
 
-  showMenu() { this.buildMenu(); $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); }
+  showMenu() { this.map.toggle(false); this.buildMenu(); $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); }
 
   play(fresh) {
     this.audio.ensure();
@@ -488,6 +501,7 @@ class Game {
   }
 
   pause() {
+    this.map.toggle(false);
     this.playing = false;
     this.keys.clear();
     this.mouse.left = this.mouse.right = false;
@@ -609,6 +623,80 @@ class Game {
     return best;
   }
 
+  // ---------------- cars and the plane ----------------
+  toggleRide() {
+    if (!this.playing || !this.rides) return;
+    if (this.riding) { this.exitRide(); return; }
+    const r = this.rides.nearest(this.player.pos, 2.2);
+    if (!r) return;
+    this.riding = r; r.driver = true;
+    this.player.riding = true;
+    this.player.vel.set(0, 0, 0);
+    this.camYaw = r.h; this.camDist = 0;
+    document.body.classList.add('riding');
+    this.toast(r.kind === 'plane' ? (this.isTouch ? this.t.planeHelpTouch : this.t.planeHelp) : (this.isTouch ? this.t.carHelpTouch : this.t.carHelp), 6);
+  }
+
+  exitRide(silent) {
+    const r = this.riding; if (!r) return;
+    if (r.kind === 'plane') this.rides.land(r);
+    r.v = 0; r.driver = false;
+    this.riding = null; this.player.riding = false;
+    if (!silent) {
+      this.player.pos.copy(this.rides.exitSpot(r));
+      this.player.yaw = r.h + Math.PI; this.player.pitch = -0.1;
+    }
+    this.player.vel.set(0, 0, 0);
+    document.body.classList.remove('riding');
+  }
+
+  updateRide(dt) {
+    const r = this.riding, k = this.keys;
+    const thr = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - this.touch.mz;
+    const steer = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0) + this.touch.mx;
+    const fast = k.has('ShiftLeft') || k.has('ShiftRight');
+    this.rides.drive(r, dt, { thr: Math.max(-1, Math.min(1, thr)), steer: Math.max(-1, Math.min(1, steer)), fast }, this);
+    this.player.pos.set(r.pos.x, r.pos.y, r.pos.z);
+    this.player.vel.set(0, 0, 0);
+    this.player.yaw = r.h + Math.PI;
+    this.player.minVy = 0;
+  }
+
+  chaseCamera(dt) {
+    const r = this.riding;
+    let d = r.h - this.camYaw;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    this.camYaw += d * Math.min(1, dt * 3);
+    const plane = r.kind === 'plane';
+    const want = plane ? 11 : 7.5, up = plane ? 3.6 : 3.2;
+    const target = new THREE.Vector3(r.pos.x, r.pos.y + (plane ? 1.6 : 1.3), r.pos.z);
+    const back = new THREE.Vector3(-Math.sin(this.camYaw), 0, -Math.cos(this.camYaw));
+    // pull the camera in when a wall is in the way
+    let dist = want;
+    for (let s = 1; s <= want; s += 0.5) {
+      const q = target.clone().addScaledVector(back, s); q.y += up * s / want;
+      if (this.world.solidAt(Math.floor(q.x), Math.floor(q.y), Math.floor(q.z))) { dist = Math.max(1.5, s - 0.8); break; }
+    }
+    this.camDist = this.camDist ? this.camDist + (dist - this.camDist) * Math.min(1, dt * (dist < this.camDist ? 12 : 2)) : dist;
+    const cam = target.clone().addScaledVector(back, this.camDist); cam.y += up * this.camDist / want;
+    this.camera.position.copy(cam);
+    this.camera.lookAt(target.x, target.y + 0.6, target.z);
+  }
+
+  updateRideButton() {
+    const btn = $('rideBtn');
+    let label = '';
+    if (this.riding) label = this.t.rideExit;
+    else if (this.rides && !this.player.dead) {
+      const r = this.rides.nearest(this.player.pos, 2.2);
+      if (r) label = r.kind === 'plane' ? this.t.ridePlane : this.t.rideCar;
+    }
+    if (label && !this.isTouch) label += ' (F)';
+    if (btn.textContent !== label) btn.textContent = label;
+    btn.classList.toggle('hidden', !label);
+  }
+
   tryPet() {
     const c = this.nearestCat(2.6);
     if (!c) return;
@@ -697,13 +785,16 @@ class Game {
     const now = performance.now();
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
-    this.hand.visible = !!this.world;
+    this.hand.visible = !!this.world && !this.riding;
     if (this.world && this.playing) this.update(dt);
     if (this.world) {
       this.updateSky();
       const p = this.player;
-      this.camera.position.set(p.pos.x, p.pos.y + 1.6, p.pos.z);
-      this.camera.rotation.set(p.pitch, p.yaw, 0, 'YXZ');
+      if (this.riding) this.chaseCamera(dt);
+      else {
+        this.camera.position.set(p.pos.x, p.pos.y + 1.6, p.pos.z);
+        this.camera.rotation.set(p.pitch, p.yaw, 0, 'YXZ');
+      }
       $('underwater').classList.toggle('on', this.world.get(Math.floor(p.pos.x), Math.floor(p.pos.y + 1.6), Math.floor(p.pos.z)) === B.WATER);
     } else {
       // menu background: slowly turning view of a demo island
@@ -725,7 +816,8 @@ class Game {
     }
 
     // movement
-    if (!p.dead) {
+    if (this.riding) this.updateRide(dt);
+    else if (!p.dead) {
       const forward = (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0) - (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0) - this.touch.mz;
       const strafe = (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) - (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0) + this.touch.mx;
       const jump = this.keys.has('Space') || this.touch.jump;
@@ -767,7 +859,7 @@ class Game {
 
     // block interaction
     this.actionCooldown -= dt;
-    const hit = this.world.raycast(this.eye(), this.lookDir());
+    const hit = this.riding ? null : this.world.raycast(this.eye(), this.lookDir());
     if (hit) {
       this.highlight.visible = true;
       this.highlight.position.set(hit.x + 0.5, hit.y + 0.5, hit.z + 0.5);
@@ -787,9 +879,10 @@ class Game {
     const frac = this.mode === 'adventure' && this.breakProgress > 0 ? Math.min(1, this.breakProgress / hard) : 0;
     $('breakRing').style.setProperty('--p', frac);
     $('breakRing').style.opacity = frac > 0 ? 1 : 0;
-    if (this.mouse.right && this.actionCooldown <= 0) { this.tryPlace(); this.actionCooldown = 0.25; }
+    if (this.mouse.right && this.actionCooldown <= 0 && !this.riding) { this.tryPlace(); this.actionCooldown = 0.25; }
 
     this.world.updateDirty();
+    this.updateRideButton();
 
     // cats
     for (const c of this.cats) c.update(dt, this.world, p, this.glooms, this);
@@ -798,9 +891,11 @@ class Game {
 
     // city life and friends
     this.net.update(dt);
+    this.map.update(dt);
     if (this.crowd) this.crowd.update(dt, this);
     if (this.traffic) {
-      const agents = [{ pos: p.pos, isPlayer: true }, ...this.crowd.people, ...this.cats, ...this.glooms, ...this.net.agents()];
+      const r = this.riding, carPts = r && r.kind === 'car' ? [-1, 1].map((k) => ({ pos: r.pos.clone().addScaledVector(r.fwd, k * r.half), isPlayer: true })) : [];
+      const agents = [{ pos: p.pos, isPlayer: true }, ...carPts, ...this.rides.list.filter((o) => o.kind === 'car' && o !== r).map((o) => ({ pos: o.pos })), ...this.crowd.people, ...this.cats, ...this.glooms, ...this.net.agents()];
       this.traffic.update(dt, agents, p, this.audio);
     }
 
