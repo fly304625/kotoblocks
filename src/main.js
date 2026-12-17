@@ -274,6 +274,12 @@ class Game {
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.writeSave(); });
   }
 
+  fullscreen() {
+    const el = document.documentElement;
+    if (document.fullscreenElement || !el.requestFullscreen) return;
+    el.requestFullscreen({ navigationUI: 'hide' }).then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch { /* ignore */ } }).catch(() => {});
+  }
+
   lock() {
     if (this.noLock) return;
     const c = this.renderer.domElement;
@@ -366,6 +372,7 @@ class Game {
     $('newBtn').textContent = t.newWorld;
     $('newBtn').style.display = this.save ? '' : 'none';
     $('langBtn').textContent = this.settings.lang === 'uk' ? 'English' : 'Українська';
+    $('fsBtn').textContent = document.fullscreenElement ? t.fsOff : t.fsOn;
     $('soundBtn').textContent = `${t.sound}: ${this.settings.sound ? '🔊' : '🔇'}`;
     $('privacy').textContent = t.privacy;
     if (this.noGL) { $('privacy').textContent = t.noGL; $('privacy').classList.add('warn'); $('playBtn').disabled = true; $('hostBtn').disabled = true; $('joinBtn').disabled = true; }
@@ -404,6 +411,9 @@ class Game {
       };
       const m = location.hash.match(/^#room-([A-Za-z0-9]{5})$/);
       if (m) { $('codeInput').value = m[1].toUpperCase(); $('friendsBox').open = true; }
+      if (document.documentElement.requestFullscreen) $('fsBtn').classList.add('can');
+      $('fsBtn').onclick = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else this.fullscreen(); };
+      document.addEventListener('fullscreenchange', () => this.buildMenu());
       $('maxSel').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; this.settings.maxPlayers = +b.dataset.n; this.saveSettings(); this.buildMenu(); };
       $('codeInput').addEventListener('input', (e) => { e.target.value = cleanCode(e.target.value); });
       $('hostBtn').onclick = () => {
@@ -468,6 +478,7 @@ class Game {
   }
 
   enterGame() {
+    if (this.isTouch) this.fullscreen();
     for (const c of this.cats) c.setName(this.t.names[c.id]);
     $('menu').classList.add('hidden');
     $('hud').classList.remove('hidden');
