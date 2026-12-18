@@ -1,4 +1,4 @@
-// The companions: three cats (Simon, Markiza, Mia), the dog Tuzik Karkapuzik
+// The companions: three cats (Simon, Markiza, Mia), the dog Tuzik Karapuzik
 // and Koko the parrot. Stylised box models of original characters.
 import * as THREE from 'three';
 import { moveBox, inWater } from './world.js';

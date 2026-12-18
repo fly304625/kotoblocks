@@ -3,7 +3,7 @@
 **English** · [Українська](#українська)
 
 A 3D block-building game that runs in the browser. Build with colourful toy blocks and explore a city, an island and a snowy valley
-together with three cats (Simon, Markiza and Mia), Tuzik Karkapuzik the dog and Koko the talking parrot. Play alone or with up to 8 friends.
+together with three cats (Simon, Markiza and Mia), Tuzik Karapuzik the dog and Koko the talking parrot. Play alone or with up to 8 friends.
 The game speaks **English and Ukrainian**: it picks your browser's language, and you can switch any time with one button in the menu.
 
 ### ▶ Play: https://fly304625.github.io/kotoblocks/
@@ -81,7 +81,7 @@ not affiliated with any other game or company.
 [English](#котоблоки--kotoblocks) · **Українська**
 
 3D-гра в кубики, яка працює просто в браузері. Будуй з яскравих іграшкових блоків і досліджуй місто, острів і сніжну долину
-разом із трьома котиками (Саймоном, Маркізою та Мією), псом Тузіком Каркапузіком і папугою Коко, яка вміє говорити. Грай сам або з друзями, до 8 гравців.
+разом із трьома котиками (Саймоном, Маркізою та Мією), псом Тузіком Карапузіком і папугою Коко, яка вміє говорити. Грай сам або з друзями, до 8 гравців.
 Гра **українською та англійською**: мова вибирається за мовою браузера, а змінити її можна однією кнопкою в меню.
 
 ### ▶ Грати: https://fly304625.github.io/kotoblocks/

@@ -1,7 +1,7 @@
 export const STRINGS = {
   uk: {
     title: 'Котоблоки',
-    subtitle: 'Світ, де живуть коти Саймон, Маркіза й Мія, пес Тузік Каркапузік і папуга Коко',
+    subtitle: 'Світ, де живуть коти Саймон, Маркіза й Мія, пес Тузік Карапузік і папуга Коко',
     askName: 'Як тебе звати?',
     namePh: 'Твоє ім\'я',
     mode: 'Режим гри',
@@ -68,7 +68,7 @@ export const STRINGS = {
     joined: 'Ти в гостях у друга!',
     roomClosed: 'Кімнату закрито.',
     dragHint: 'Тягни мишкою, щоб озиратися. Клік ламає блок.',
-    names: { simon: 'Саймон', markiza: 'Маркіза', mia: 'Мія', tuzik: 'Тузік Каркапузік', koko: 'Коко' },
+    names: { simon: 'Саймон', markiza: 'Маркіза', mia: 'Мія', tuzik: 'Тузік Карапузік', koko: 'Коко' },
     kokoSays: ['Привіт!', 'Коко хороша!', 'Будуємо!', 'Ура-ура!', 'Тузік, до мене!', 'Де котики?', 'Коко любить тебе!', 'Полетіли!'],
     kokoGloom: ['Темнюк! Темнюк!', 'Тузік, жени його!', 'Обережно!'],
     kokoPetted: 'Коко хороша!',
@@ -80,7 +80,7 @@ export const STRINGS = {
   },
   en: {
     title: 'Kotoblocks',
-    subtitle: 'The world of Simon, Markiza and Mia the cats, Tuzik Karkapuzik the dog and Koko the parrot',
+    subtitle: 'The world of Simon, Markiza and Mia the cats, Tuzik Karapuzik the dog and Koko the parrot',
     askName: 'What is your name?',
     namePh: 'Your name',
     mode: 'Game mode',
@@ -147,7 +147,7 @@ export const STRINGS = {
     joined: 'You are visiting a friend!',
     roomClosed: 'The room was closed.',
     dragHint: 'Drag the mouse to look around. Click to break a block.',
-    names: { simon: 'Simon', markiza: 'Markiza', mia: 'Mia', tuzik: 'Tuzik Karkapuzik', koko: 'Koko' },
+    names: { simon: 'Simon', markiza: 'Markiza', mia: 'Mia', tuzik: 'Tuzik Karapuzik', koko: 'Koko' },
     kokoSays: ['Hello!', 'Koko is a good bird!', 'Let\'s build!', 'Hooray!', 'Tuzik, come here!', 'Where are the cats?', 'Koko loves you!', 'Let\'s fly!'],
     kokoGloom: ['Gloom! Gloom!', 'Tuzik, chase it!', 'Watch out!'],
     kokoPetted: 'Koko is a good bird!',
