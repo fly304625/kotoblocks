@@ -6,7 +6,7 @@ import { Net, newCode, cleanCode } from './net.js';
 import { Traffic } from './vehicles.js';
 import { Crowd } from './people.js';
 import { makeAtlasCanvas, makeEmissiveCanvas, makeAtlasTexture, tileUV, blockIcon } from './textures.js';
-import { Cat, CAT_DEFS } from './cats.js';
+import { Cat, CAT_DEFS, Parrot } from './cats.js';
 import { Gloom } from './glooms.js';
 import { Audio } from './audio.js';
 import { GameMap } from './map.js';
@@ -115,8 +115,8 @@ class Game {
     this.time = guest ? guest.time : sv ? sv.time : 0.02;
     this.stars = sv ? sv.stars || 0 : 0;
     this.wasNight = this.isNight();
-    this.cats = CAT_DEFS.map((d, i) => {
-      const c = new Cat(d, this.t.names[d.id], this.scene, i);
+    this.cats = [...CAT_DEFS, { id: 'koko', parrot: true }].map((d, i) => {
+      const c = d.parrot ? new Parrot(this.t.names.koko, this.scene, i) : new Cat(d, this.t.names[d.id], this.scene, i);
       const a = i * 2.1;
       c.pos.set(this.player.pos.x + Math.cos(a) * 2, 0, this.player.pos.z + Math.sin(a) * 2);
       c.pos.y = this.world.groundNear(c.pos.x, this.player.pos.y, c.pos.z);
@@ -619,7 +619,7 @@ class Game {
 
   nearestCat(maxDist) {
     let best = null, bd = maxDist;
-    for (const c of this.cats) { const d = c.pos.distanceTo(this.player.pos); if (d < bd) { bd = d; best = c; } }
+    for (const c of this.cats) { const d = c.kind === 'parrot' ? Math.hypot(c.pos.x - this.player.pos.x, c.pos.z - this.player.pos.z) : c.pos.distanceTo(this.player.pos); if (d < bd) { bd = d; best = c; } }
     return best;
   }
 
@@ -702,7 +702,7 @@ class Game {
     if (!c) return;
     if (c.pet(this)) {
       this.player.hp = Math.min(MAX_HP, this.player.hp + 2);
-      this.toast(this.t.petted(c.name));
+      this.toast(this.t.petted(c.name, c.kind));
       this.updateHUD();
     }
   }

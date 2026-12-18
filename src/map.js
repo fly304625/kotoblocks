@@ -11,7 +11,7 @@ const COL = {
   [B.CONCRETE]: [176, 178, 184], [B.WINDOW]: [120, 170, 215], [B.ROOF]: [120, 96, 140], [B.LAMP]: [214, 206, 190],
   [B.PLASTER]: [240, 222, 196], [B.ICE]: [180, 222, 245],
 };
-const CAT_COL = ['#9aa0a6', '#3d3a3a', '#f4f1ea'];
+const CAT_COL = ['#9aa0a6', '#3d3a3a', '#f4f1ea', '#c8884a', '#33c25a'];
 
 export class GameMap {
   constructor(game) {

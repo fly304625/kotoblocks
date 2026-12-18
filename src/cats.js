@@ -1,5 +1,5 @@
-// The three cat companions: Simon, Markiza and Mia.
-// Stylised box models of three original cat characters.
+// The companions: three cats (Simon, Markiza, Mia), the dog Tuzik Karkapuzik
+// and Koko the parrot. Stylised box models of original characters.
 import * as THREE from 'three';
 import { moveBox, inWater } from './world.js';
 
@@ -73,11 +73,21 @@ export const CAT_DEFS = [
       return { fur: white, furHead: white, light: white, belly: lam({ color: '#f2c9c4' }), ear: grey, earIn: lam({ color: '#efb8b5' }), nose: lam({ color: '#e7a3a3' }), eye: lam({ color: '#9fc6a0', emissive: '#112211' }), tail: grey, scale: 0.8, chunky: 0.9, earSize: 1.6, saddle: grey, cap: grey, mask: grey };
     },
   },
+  {
+    id: 'tuzik', kind: 'dog',
+    build() {
+      // a cheerful sandy mutt with a white chest, one dark ear and a red collar
+      const fur = lam({ map: fluffTexture('#c8884a', 'rgba(150,95,45,0.5)') });
+      const white = lam({ color: '#f4efe6' });
+      return { fur, furHead: fur, light: white, belly: white, ear: lam({ color: '#5a3a24' }), earIn: lam({ color: '#5a3a24' }), nose: lam({ color: '#1f1a18' }), eye: lam({ color: '#5a3a1e', emissive: '#110800' }), tail: fur, paw: white, scale: 1.05, chunky: 1.25, earSize: 1.3, dog: true, collar: lam({ color: '#e8443a' }), tongue: lam({ color: '#ff7f8f' }), patch: lam({ color: '#5a3a24' }) };
+    },
+  },
 ];
 
 export class Cat {
   constructor(def, name, scene, index) {
     this.id = def.id;
+    this.kind = def.kind || 'cat';
     this.name = name;
     this.index = index;
     const m = def.build();
@@ -107,8 +117,16 @@ export class Cat {
       head.add(box(hs * 0.38, hs * 0.3, 0.02, m.mask, -hs * 0.24, hs * 0.1, hs * 0.425));
       head.add(box(hs * 0.38, hs * 0.3, 0.02, m.mask, hs * 0.24, hs * 0.1, hs * 0.425));
     }
-    head.add(box(hs * 0.45, hs * 0.28, 0.06, m.light, 0, -hs * 0.2, hs * 0.44)); // muzzle
-    head.add(box(0.06, 0.04, 0.03, m.nose, 0, -hs * 0.1, hs * 0.47));
+    if (m.dog) { // a long snout with a big black nose and a little tongue
+      head.add(box(hs * 0.5, hs * 0.38, hs * 0.45, m.light, 0, -hs * 0.18, hs * 0.6));
+      head.add(box(0.11, 0.08, 0.05, m.nose, 0, -hs * 0.04, hs * 0.84));
+      head.add(box(0.08, 0.03, 0.1, m.tongue, 0, -hs * 0.38, hs * 0.7));
+      head.add(box(hs * 0.3, hs * 0.3, 0.02, m.patch, hs * 0.24, hs * 0.12, hs * 0.43));
+      body.add(box(bw + 0.03, 0.07, 0.16, m.collar, 0, 0.52, 0.36));
+    } else {
+      head.add(box(hs * 0.45, hs * 0.28, 0.06, m.light, 0, -hs * 0.2, hs * 0.44)); // muzzle
+      head.add(box(0.06, 0.04, 0.03, m.nose, 0, -hs * 0.1, hs * 0.47));
+    }
     const eyeY = hs * 0.08, eyeX = hs * 0.23;
     head.add(box(0.07, 0.07, 0.02, m.eye, -eyeX, eyeY, hs * 0.43));
     head.add(box(0.07, 0.07, 0.02, m.eye, eyeX, eyeY, hs * 0.43));
@@ -117,6 +135,12 @@ export class Cat {
     head.add(box(0.025, 0.06, 0.02, pupil, eyeX, eyeY, hs * 0.44));
     const es = 0.12 * m.earSize;
     for (const sx of [-1, 1]) {
+      if (m.dog) { // floppy ears hanging at the sides
+        const ear = box(0.06, es * 1.4, es * 0.9, sx < 0 ? m.fur : m.ear, sx * (hs * 0.5 + 0.03), hs * 0.05, -0.02);
+        ear.rotation.z = sx * 0.15;
+        head.add(ear);
+        continue;
+      }
       const ear = box(es, es * 1.1, 0.05, m.ear, sx * hs * 0.3, hs * 0.42 + es * 0.4, -0.02);
       ear.rotation.z = -sx * 0.25;
       ear.add(box(es * 0.55, es * 0.7, 0.02, m.earIn, 0, -es * 0.08, 0.03));
@@ -222,7 +246,7 @@ export class Cat {
     if (chase && best < 1.3 && this.attackCooldown <= 0) {
       this.attackCooldown = 0.8;
       chase.hurt(1, this.pos, game);
-      game.audio.hiss();
+      if (this.kind === 'dog') game.audio.bark(); else game.audio.hiss();
       this.vel.y = 4;
     }
 
@@ -240,7 +264,7 @@ export class Cat {
     this.legs[0].rotation.x = swing; this.legs[3].rotation.x = swing;
     this.legs[1].rotation.x = -swing; this.legs[2].rotation.x = -swing;
     const t = performance.now() / 1000;
-    this.tail.rotation.y = Math.sin(t * 2 + this.index) * 0.4;
+    this.tail.rotation.y = this.kind === 'dog' ? Math.sin(t * 14) * 0.6 : Math.sin(t * 2 + this.index) * 0.4;
     this.head.rotation.y = moving < 0.3 ? Math.sin(t * 0.7 + this.index * 3) * 0.4 : 0;
     this.root.position.copy(this.pos);
     this.root.rotation.y = this.yaw;
@@ -253,15 +277,15 @@ export class Cat {
     this.meowTimer -= dt;
     if (this.meowTimer <= 0) {
       this.meowTimer = 20 + Math.random() * 40;
-      if (distP < 10) game.audio.meow(this.index);
+      if (distP < 10) { if (this.kind === 'dog') game.audio.bark(); else game.audio.meow(this.index); }
     }
   }
 
   pet(game) {
-    if (this.petCooldown > 0) { game.audio.purr(); this.spawnHeart(); return false; }
+    if (this.petCooldown > 0) { if (this.kind !== 'dog') game.audio.purr(); this.spawnHeart(); return false; }
     this.petCooldown = 8;
-    game.audio.meow(this.index);
-    setTimeout(() => game.audio.purr(), 400);
+    if (this.kind === 'dog') { game.audio.bark(); setTimeout(() => game.audio.bark(), 250); this.vel.y = 5; }
+    else { game.audio.meow(this.index); setTimeout(() => game.audio.purr(), 400); }
     for (let i = 0; i < 3; i++) setTimeout(() => this.spawnHeart(), i * 200);
     return true;
   }
@@ -289,19 +313,118 @@ function heartTexture() {
   return _heart;
 }
 
-export function makeLabel(text) {
+export function makeLabel(text, bg = 'rgba(30,30,50,0.55)', fg = '#fff') {
   const c = document.createElement('canvas');
-  c.width = 256; c.height = 64;
+  const g0 = c.getContext('2d');
+  g0.font = 'bold 34px system-ui, sans-serif';
+  const W = Math.max(256, Math.min(640, Math.ceil(g0.measureText(text).width) + 40));
+  c.width = W; c.height = 64;
   const g = c.getContext('2d');
   g.font = 'bold 34px system-ui, sans-serif';
-  const w = Math.min(250, g.measureText(text).width + 28);
-  g.fillStyle = 'rgba(30,30,50,0.55)';
-  g.beginPath(); g.roundRect((256 - w) / 2, 8, w, 48, 20); g.fill();
-  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(text, 128, 33);
+  const w = Math.min(W - 6, g.measureText(text).width + 28);
+  g.fillStyle = bg;
+  g.beginPath(); g.roundRect((W - w) / 2, 8, w, 48, 20); g.fill();
+  g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, W / 2, 33, W - 30);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-  s.scale.set(1.2, 0.3, 1);
+  s.scale.set(1.2 * W / 256, 0.3, 1);
   return s;
+}
+
+// Koko the parrot: flies around the player at head height, flaps, sometimes talks.
+export class Parrot {
+  constructor(name, scene, index) {
+    this.id = 'koko'; this.kind = 'parrot'; this.name = name; this.index = index;
+    this.root = new THREE.Group();
+    const green = lam({ color: '#33c25a' }), red = lam({ color: '#ff4d4d' }), yellow = lam({ color: '#ffd23f' });
+    const blue = lam({ color: '#2f7de0' }), beak = lam({ color: '#f6efe0' }), dark = lam({ color: '#1d1d22' });
+    const body = new THREE.Group(); this.root.add(body); this.body = body;
+    body.add(box(0.26, 0.32, 0.3, green, 0, 0, 0));
+    body.add(box(0.22, 0.16, 0.05, yellow, 0, -0.04, 0.15));           // yellow chest
+    const head = new THREE.Group(); head.position.set(0, 0.24, 0.06); body.add(head); this.head = head;
+    head.add(box(0.24, 0.22, 0.24, red, 0, 0, 0));
+    head.add(box(0.1, 0.1, 0.12, beak, 0, -0.03, 0.16));
+    head.add(box(0.06, 0.05, 0.06, dark, 0, -0.08, 0.2));
+    for (const sx of [-1, 1]) { head.add(box(0.02, 0.06, 0.06, beak, sx * 0.12, 0.03, 0.05)); head.add(box(0.025, 0.035, 0.035, dark, sx * 0.13, 0.03, 0.06)); }
+    head.add(box(0.06, 0.1, 0.06, yellow, 0, 0.14, -0.02));            // little crest
+    this.wings = [];
+    for (const sx of [-1, 1]) {
+      const w = new THREE.Group(); w.position.set(sx * 0.13, 0.08, 0);
+      w.add(box(0.36, 0.04, 0.24, blue, sx * 0.18, 0, 0));
+      w.add(box(0.18, 0.045, 0.2, green, sx * 0.07, 0.003, 0.02));
+      body.add(w); this.wings.push(w);
+    }
+    const tail = box(0.1, 0.05, 0.36, red, 0, -0.12, -0.28); tail.rotation.x = 0.5; body.add(tail);
+    for (const sx of [-1, 1]) body.add(box(0.04, 0.08, 0.04, dark, sx * 0.06, -0.2, 0.02));
+    this.label = makeLabel(name); this.label.position.set(0, 0.7, 0); this.root.add(this.label);
+    this.hearts = [];
+    scene.add(this.root);
+    this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3();
+    this.yaw = 0; this.angle = index; this.flap = 0;
+    this.petCooldown = 0; this.talkTimer = 8 + Math.random() * 10;
+    this.bubble = null; this.bubbleLife = 0;
+  }
+
+  setName(name) { this.root.remove(this.label); this.label = makeLabel(name); this.label.position.set(0, 0.7, 0); this.root.add(this.label); this.name = name; }
+
+  update(dt, world, player, glooms, game) {
+    this.petCooldown = Math.max(0, this.petCooldown - dt);
+    const p = player.pos;
+    if (this.pos.distanceTo(p) > 24 || this.pos.y < -5) this.pos.set(p.x + 1, p.y + 2, p.z + 1);
+    // circle slowly around the player, a bit above the head; hover still when close
+    const moving = Math.hypot(player.vel.x, player.vel.z) > 0.5 || player.riding;
+    this.angle += dt * (moving ? 0.2 : 0.45);
+    const r = moving ? 1.6 : 1.3;
+    const ground = world.groundNear(p.x + Math.cos(this.angle) * r, p.y, p.z + Math.sin(this.angle) * r);
+    const tx = p.x + Math.cos(this.angle) * r, tz = p.z + Math.sin(this.angle) * r;
+    const ty = Math.max(ground + 0.8, p.y + 1.85 + Math.sin(performance.now() / 600) * 0.15);
+    const k = Math.min(1, dt * (player.riding ? 6 : 3));
+    const ox = this.pos.x, oz = this.pos.z;
+    this.pos.x += (tx - this.pos.x) * k; this.pos.y += (ty - this.pos.y) * k; this.pos.z += (tz - this.pos.z) * k;
+    const vx = this.pos.x - ox, vz = this.pos.z - oz;
+    if (Math.hypot(vx, vz) > 0.002) {
+      let diff = Math.atan2(vx, vz) - this.yaw;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      this.yaw += diff * Math.min(1, dt * 6);
+    }
+    this.flap += dt * 18;
+    const a = Math.sin(this.flap) * 0.7;
+    this.wings[0].rotation.z = a; this.wings[1].rotation.z = -a;
+    this.head.rotation.y = Math.sin(performance.now() / 900) * 0.4;
+    this.root.position.copy(this.pos);
+    this.root.rotation.y = this.yaw;
+    this.label.rotation.y = -this.yaw;
+    for (const h of this.hearts) { h.life -= dt; h.sprite.position.y += dt * 0.8; h.sprite.material.opacity = Math.max(0, h.life); }
+    this.hearts = this.hearts.filter((h) => { if (h.life <= 0) { this.root.remove(h.sprite); return false; } return true; });
+    // Koko likes to talk
+    this.talkTimer -= dt;
+    if (this.talkTimer <= 0) {
+      this.talkTimer = 18 + Math.random() * 25;
+      const words = glooms.some((g) => !g.dead && g.pos.distanceTo(p) < 12) ? game.t.kokoGloom : game.t.kokoSays;
+      this.say(words[Math.floor(Math.random() * words.length)], game);
+    }
+    if (this.bubbleLife > 0) { this.bubbleLife -= dt; if (this.bubbleLife <= 0) { this.root.remove(this.bubble); this.bubble = null; } }
+  }
+
+  say(text, game) {
+    if (this.bubble) this.root.remove(this.bubble);
+    this.bubble = makeLabel(text, 'rgba(255,255,255,0.92)', '#1f2a44');
+    this.bubble.position.set(0, 1.0, 0);
+    this.root.add(this.bubble);
+    this.bubbleLife = 3;
+    game.audio.chirp();
+  }
+
+  pet(game) {
+    if (this.petCooldown > 0) { this.spawnHeart(); return false; }
+    this.petCooldown = 8;
+    this.say(game.t.kokoPetted, game);
+    for (let i = 0; i < 3; i++) setTimeout(() => this.spawnHeart(), i * 200);
+    return true;
+  }
+
+  spawnHeart() { Cat.prototype.spawnHeart.call(this); }
 }

@@ -3,7 +3,7 @@
 **English** · [Українська](#українська)
 
 A 3D block-building game that runs in the browser. Build with colourful toy blocks and explore a city, an island and a snowy valley
-together with three cat friends: Simon, Markiza and Mia. Play alone or with up to 8 friends.
+together with three cats (Simon, Markiza and Mia), Tuzik Karkapuzik the dog and Koko the talking parrot. Play alone or with up to 8 friends.
 The game speaks **English and Ukrainian**: it picks your browser's language, and you can switch any time with one button in the menu.
 
 ### ▶ Play: https://fly304625.github.io/kotoblocks/
@@ -59,7 +59,7 @@ Playing with friends works in the online version, not in the offline single-file
 | Mouse to look | Drag on the screen to look |
 | Left click break, right click place | ⛏ break (hold), 🧱 place, ⬆ jump |
 | 1–9, 0 or wheel: pick a block | Tap a block at the bottom |
-| E pet a cat, Esc pause | 🐾 pet a cat, ⏸ pause |
+| E pet a cat, Tuzik or Koko, Esc pause | 🐾 pet a cat, Tuzik or Koko, ⏸ pause |
 | M big map | tap the minimap |
 
 ### Run it yourself
@@ -81,7 +81,7 @@ not affiliated with any other game or company.
 [English](#котоблоки--kotoblocks) · **Українська**
 
 3D-гра в кубики, яка працює просто в браузері. Будуй з яскравих іграшкових блоків і досліджуй місто, острів і сніжну долину
-разом із трьома котиками: Саймоном, Маркізою та Мією. Грай сам або з друзями, до 8 гравців.
+разом із трьома котиками (Саймоном, Маркізою та Мією), псом Тузіком Каркапузіком і папугою Коко, яка вміє говорити. Грай сам або з друзями, до 8 гравців.
 Гра **українською та англійською**: мова вибирається за мовою браузера, а змінити її можна однією кнопкою в меню.
 
 ### ▶ Грати: https://fly304625.github.io/kotoblocks/
@@ -131,7 +131,7 @@ not affiliated with any other game or company.
 | Мишка: озиратися | Тягни пальцем по екрану, щоб озиратися |
 | Ліва кнопка ламає, права ставить блок | ⛏ ламати (тримай), 🧱 поставити, ⬆ стрибнути |
 | 1–9, 0 або коліщатко: вибір блока | Торкнись блока внизу |
-| E погладити котика, Esc пауза | 🐾 погладити котика, ⏸ пауза |
+| E погладити котика, Тузіка чи Коко, Esc пауза | 🐾 погладити котика, Тузіка чи Коко, ⏸ пауза |
 | M велика карта | торкнись мінікарти |
 
 ### Приватність
