@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { joinRoom } from 'trystero';
 import { buildFigure } from './people.js';
 import { buildRideMesh } from './rides.js';
+import { cleanOutfit } from './outfit.js';
 import { makeLabel } from './cats.js';
 import { mulberry32 } from './noise.js';
 
@@ -49,6 +50,18 @@ class Avatar {
     }
     if (this.ride && this.ride.body) { this.ride.body.rotation.z = roll || 0; this.ride.prop.rotation.z += 0.9; }
     this.label.position.y = code ? 3.0 : 2.15;
+  }
+  setOutfit(o) {
+    const key = JSON.stringify(o);
+    if (key === this.outfitKey) return;
+    this.outfitKey = key;
+    const fig = buildFigure(mulberry32(hash(this.name)), false, o);
+    for (const c of [this.label, this.ride && this.ride.g]) if (c) { this.g.remove(c); fig.g.add(c); }
+    if (this.rideCode) for (const c of fig.g.children) if (c !== this.label && (!this.ride || c !== this.ride.g)) c.visible = false;
+    fig.g.position.copy(this.g.position); fig.g.rotation.copy(this.g.rotation); fig.g.visible = this.g.visible;
+    this.scene.remove(this.g);
+    Object.assign(this, fig);
+    this.scene.add(this.g);
   }
   setName(name) { this.g.remove(this.label); this.label = makeLabel(name); this.label.position.set(0, 2.15, 0); this.g.add(this.label); }
   update(dt) {
@@ -127,12 +140,14 @@ export class Net {
     this.avatars.clear();
   }
 
+  sendHello(peerId) { const g = this.game; this.send({ t: 'hello', name: cleanName(g.settings.name), o: g.settings.outfit }, peerId); }
+
   send(msg, target) { if (this.room) this.act.send(msg, target ? { target } : undefined).catch(() => {}); }
 
   onJoin(peerId) {
     const g = this.game;
     if (this.isHost && this.avatars.size + 1 >= this.limit) { this.send({ t: 'full' }, peerId); return; }
-    this.send({ t: 'hello', name: cleanName(g.settings.name) }, peerId);
+    this.sendHello(peerId);
     if (this.isHost && g.world) {
       this.send({ t: 'welcome', loc: g.world.loc, seed: g.world.seed, mode: g.mode, time: g.time, edits: [...g.world.edits] }, peerId);
       g.toast(g.t.friendJoined, 3);
@@ -159,7 +174,7 @@ export class Net {
     const g = this.game;
     switch (d.t) {
       case 'full': if (!this.isHost && !this.welcomed) this.fail('full'); break;
-      case 'hello': { const a = this.avatar(peerId, d.name); a.setName(cleanName(d.name)); break; }
+      case 'hello': { const a = this.avatar(peerId, d.name); a.name = cleanName(d.name); a.setName(a.name); if (d.o) a.setOutfit(cleanOutfit(d.o)); break; }
       case 'welcome':
         if (this.isHost || this.welcomed) return;
         this.welcomed = true;

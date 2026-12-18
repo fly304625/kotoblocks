@@ -26,6 +26,7 @@
   <div id="touchUI">
     <div id="stick"><div id="knob"></div></div>
     <button id="btnPause" aria-label="Pause">⏸</button>
+    <button id="btnView" aria-label="View">👁</button>
     <div id="touchBtns">
       <button id="btnPet" aria-label="Pet">🐾</button>
       <button id="btnPlace" aria-label="Place">🧱</button>
@@ -62,6 +63,7 @@
     </div>
     <button id="playBtn" class="big"></button>
     <button id="newBtn" class="small"></button>
+    <button id="heroBtn" class="small hero"></button>
     <details id="friendsBox" class="friends"><summary id="friendsTitle"></summary>
       <p id="friendsHint" class="fine"></p>
       <div id="netBox">
@@ -83,9 +85,24 @@
     <h2 id="pausedTitle"></h2>
     <p id="roomPause" class="room"></p>
     <button id="resumeBtn" class="big"></button>
+    <button id="heroBtn2" class="small hero"></button>
     <button id="menuBtn" class="small"></button>
     <h3 id="controlsTitle2"></h3>
     <ul id="controlsList2" class="ctl"></ul>
+  </div>
+</div>
+
+<div id="wardrobe" class="overlay hidden">
+  <div class="card wardcard">
+    <h2 id="wardTitle"></h2>
+    <div class="wardgrid">
+      <div class="wardprev"><canvas id="wardCanvas"></canvas>
+        <button id="wardPhoto" class="small wide"></button><input id="wardFile" type="file" accept="image/*" hidden>
+        <button id="wardRandom" class="small wide"></button>
+        <p id="wardNote" class="fine"></p></div>
+      <div id="wardOpts" class="wardopts"></div>
+    </div>
+    <button id="wardDone" class="big"></button>
   </div>
 </div>
 

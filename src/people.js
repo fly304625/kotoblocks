@@ -38,22 +38,38 @@ function bubble(text) {
   return s;
 }
 
-export function buildFigure(rand, kid) {
+export function buildFigure(rand, kid, outfit) {
     const self = { legs: [], arms: [] };
-    const skin = pick(rand, SKIN), hair = pick(rand, HAIR), shirt = pick(rand, SHIRT), pants = pick(rand, PANTS);
+    const o = outfit || {
+      skin: pick(rand, SKIN), hair: pick(rand, HAIR), shirt: pick(rand, SHIRT), pants: pick(rand, PANTS), shoes: '#3b3b3b',
+      hairStyle: rand() < 0.45 ? 'long' : 'short', pattern: 'plain',
+    };
+    if (!outfit) { if (rand() < 0.25) { o.hat = 'cap'; o.hatColor = pick(rand, SHIRT); } else o.hat = 'none'; }
+    const { skin, hair, shirt, pants } = o;
     const g = new THREE.Group();
     const body = new THREE.Group();
     g.add(body);
-    
+
     for (const sx of [-0.11, 0.11]) {
       const leg = new THREE.Group();
       leg.position.set(sx, 0.62, 0);
       box(leg, 0.18, 0.56, 0.2, pants, 0, -0.28, 0);
-      box(leg, 0.19, 0.1, 0.26, '#3b3b3b', 0, -0.57, 0.03);
+      box(leg, 0.19, 0.1, 0.26, o.shoes || '#3b3b3b', 0, -0.57, 0.03);
       body.add(leg); self.legs.push(leg);
     }
     box(body, 0.46, 0.6, 0.28, shirt, 0, 0.92, 0);
-    
+    // a picture on the shirt
+    const deco = shirt.toLowerCase() === '#ffffff' ? '#3a86ff' : '#ffffff';
+    if (o.pattern === 'stripes') for (const y of [0.74, 0.9, 1.06]) box(body, 0.47, 0.06, 0.29, deco, 0, y, 0);
+    if (o.pattern === 'star') {
+      box(body, 0.16, 0.06, 0.02, '#ffd23f', 0, 0.96, 0.145); box(body, 0.06, 0.16, 0.02, '#ffd23f', 0, 0.95, 0.145);
+      box(body, 0.1, 0.1, 0.02, '#ffd23f', 0, 0.94, 0.144);
+    }
+    if (o.pattern === 'heart') {
+      box(body, 0.07, 0.07, 0.02, '#ff4d7d', -0.04, 0.98, 0.145); box(body, 0.07, 0.07, 0.02, '#ff4d7d', 0.04, 0.98, 0.145);
+      box(body, 0.1, 0.08, 0.02, '#ff4d7d', 0, 0.92, 0.145);
+    }
+
     for (const sx of [-0.31, 0.31]) {
       const arm = new THREE.Group();
       arm.position.set(sx, 1.18, 0);
@@ -64,12 +80,19 @@ export function buildFigure(rand, kid) {
     const head = new THREE.Group();
     head.position.set(0, 1.44, 0);
     body.add(head);
-    
+
     box(head, 0.44, 0.42, 0.4, skin, 0, 0, 0);
-    box(head, 0.46, 0.12, 0.42, hair, 0, 0.24, 0);
-    box(head, 0.46, 0.3, 0.08, hair, 0, 0.08, -0.2);
-    if (rand() < 0.45) box(head, 0.46, 0.4, 0.1, hair, 0, -0.12, -0.21); // longer hair
-    if (rand() < 0.25) { const cap = pick(rand, SHIRT); box(head, 0.48, 0.1, 0.46, cap, 0, 0.29, 0); box(head, 0.36, 0.04, 0.22, cap, 0, 0.25, 0.3); }
+    if (o.hairStyle !== 'none') {
+      box(head, 0.46, 0.12, 0.42, hair, 0, 0.24, 0);
+      box(head, 0.46, 0.3, 0.08, hair, 0, 0.08, -0.2);
+      if (o.hairStyle === 'long') box(head, 0.46, 0.4, 0.1, hair, 0, -0.12, -0.21);
+      if (o.hairStyle === 'spiky') for (const [x, z] of [[-0.12, 0.05], [0.12, 0.05], [0, -0.08], [0, 0.12]]) box(head, 0.1, 0.12, 0.1, hair, x, 0.34, z);
+    }
+    const hc = o.hatColor || '#e84a5f';
+    if (o.hat === 'cap') { box(head, 0.48, 0.1, 0.46, hc, 0, 0.29, 0); box(head, 0.36, 0.04, 0.22, hc, 0, 0.25, 0.3); }
+    if (o.hat === 'beanie') { box(head, 0.48, 0.18, 0.44, hc, 0, 0.27, 0); box(head, 0.49, 0.06, 0.45, '#ffffff', 0, 0.19, 0); box(head, 0.1, 0.1, 0.1, '#ffffff', 0, 0.41, 0); }
+    if (o.hat === 'cat') for (const sx of [-0.14, 0.14]) { box(head, 0.12, 0.14, 0.06, hc, sx, 0.33, 0); box(head, 0.06, 0.08, 0.02, '#ffb3c6', sx, 0.32, 0.035); }
+    if (o.hat === 'crown') { box(head, 0.46, 0.08, 0.42, '#ffd23f', 0, 0.3, 0); for (const [x, z] of [[-0.18, 0.17], [0, 0.17], [0.18, 0.17], [-0.18, -0.17], [0.18, -0.17]]) box(head, 0.08, 0.1, 0.06, '#ffd23f', x, 0.38, z); box(head, 0.06, 0.06, 0.02, '#e84a5f', 0, 0.3, 0.215); }
     for (const sx of [-0.1, 0.1]) box(head, 0.06, 0.07, 0.02, '#1b1b1b', sx, 0.03, 0.205);
     box(head, 0.14, 0.03, 0.02, '#a0524a', 0, -0.1, 0.205);
     g.scale.setScalar(kid ? 0.72 : 1);

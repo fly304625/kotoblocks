@@ -10,6 +10,9 @@ import { Cat, CAT_DEFS, Parrot } from './cats.js';
 import { Gloom } from './glooms.js';
 import { Audio } from './audio.js';
 import { GameMap } from './map.js';
+import { Wardrobe } from './wardrobe.js';
+import { randomOutfit, cleanOutfit } from './outfit.js';
+import { buildFigure } from './people.js';
 import { Rides, PLANE } from './rides.js';
 import { STRINGS } from './i18n.js';
 
@@ -25,6 +28,7 @@ class Game {
     this.audio = new Audio();
     const navLang = (navigator.languages || [navigator.language || 'en']).some((l) => /^(uk|ru|be)\b/i.test(l)) ? 'uk' : 'en';
     this.settings = Object.assign({ name: '', lang: navLang, sound: true, loc: 'city', maxPlayers: 4 }, readJSON(SETTINGS_KEY));
+    this.settings.outfit = cleanOutfit(this.settings.outfit, randomOutfit());
     if (!LOCATIONS.includes(this.settings.loc)) this.settings.loc = 'city';
     this.audio.muted = !this.settings.sound;
     this.saves = {};
@@ -80,6 +84,7 @@ class Game {
     this.makeHand();
 
     this.map = new GameMap(this);
+    this.wardrobe = new Wardrobe(this);
     this.bindInput();
     this.buildMenu();
     window.addEventListener('resize', () => this.onResize());
@@ -123,6 +128,7 @@ class Game {
       return c;
     });
     this.map.build(this.world);
+    this.buildMe();
     this.saveTimer = 0;
     this.updateHotbar();
     this.updateHUD();
@@ -137,6 +143,7 @@ class Game {
     this.traffic?.dispose();
     if (this.riding) this.exitRide(true);
     this.rides?.dispose();
+    if (this.me) { this.scene.remove(this.me.g); this.me = null; }
     this.crowd?.dispose();
     this.scene.remove(this.outskirts);
     this.world = null;
@@ -235,6 +242,7 @@ class Game {
       }
       if (e.code === 'KeyE') this.tryPet();
       if (e.code === 'KeyM') this.map.toggle();
+      if (e.code === 'KeyV') this.toggleView();
       if (e.code === 'KeyF') this.toggleRide();
       if (e.code === 'Space' && this.riding) this.audio.honk(this.riding.kind === 'plane');
       if (e.code === 'Space') e.preventDefault();
@@ -341,6 +349,7 @@ class Game {
       el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     };
     hold('btnJump', () => { if (this.riding) this.audio.honk(this.riding.kind === 'plane'); else this.touch.jump = true; }, () => (this.touch.jump = false));
+    hold('btnView', () => this.toggleView());
     $('rideBtn').addEventListener('pointerdown', (e) => e.stopPropagation());
     $('rideBtn').addEventListener('click', (e) => { e.stopPropagation(); this.audio.ensure(); this.toggleRide(); });
     hold('btnBreak', () => { this.mouse.left = true; this.onLeftDown(); }, () => { this.mouse.left = false; this.breakProgress = 0; });
@@ -392,6 +401,8 @@ class Game {
     $('pausedTitle').textContent = t.paused;
     $('resumeBtn').textContent = t.resume;
     $('menuBtn').textContent = t.menu;
+    $('heroBtn').textContent = t.hero;
+    $('heroBtn2').textContent = t.hero;
     $('controlsTitle').textContent = t.controls;
     $('controlsList').innerHTML = (this.isTouch ? t.ctlTouch : t.ctl).map(([k, v]) => `<li><kbd>${k}</kbd> ${v}</li>`).join('');
     $('controlsList2').innerHTML = $('controlsList').innerHTML;
@@ -454,6 +465,8 @@ class Game {
       $('langBtn').onclick = () => { this.settings.lang = this.settings.lang === 'uk' ? 'en' : 'uk'; this.saveSettings(); this.buildMenu(); };
       $('soundBtn').onclick = () => { this.settings.sound = !this.settings.sound; this.audio.muted = !this.settings.sound; this.saveSettings(); this.buildMenu(); };
       $('playBtn').onclick = () => this.play(false);
+      $('heroBtn').onclick = () => { $('menu').classList.add('hidden'); this.wardrobe.open(() => $('menu').classList.remove('hidden')); };
+      $('heroBtn2').onclick = () => { $('pause').classList.add('hidden'); this.wardrobe.open(() => { $('pause').classList.remove('hidden'); this.buildMe(); this.net.sendHello(); }); };
       $('newBtn').onclick = async () => { if (await this.askConfirm(this.t.confirmNew)) this.play(true); };
       $('resumeBtn').onclick = () => this.resume();
       $('menuBtn').onclick = () => { this.writeSave(); this.net.close(); if (this.guest) { this.disposeWorld(); } $('pause').classList.add('hidden'); this.playing = false; this.showMenu(); };
@@ -623,6 +636,50 @@ class Game {
     return best;
   }
 
+  // ---------------- the hero seen from behind ----------------
+  buildMe() {
+    if (this.me) this.scene.remove(this.me.g);
+    if (!this.world) { this.me = null; return; }
+    this.me = buildFigure(Math.random, false, this.settings.outfit);
+    this.me.walk = 0;
+    this.me.g.visible = false;
+    this.scene.add(this.me.g);
+  }
+
+  toggleView() {
+    if (!this.playing) return;
+    this.thirdPerson = !this.thirdPerson;
+    this.camDist3 = 0;
+  }
+
+  updateMe(dt) {
+    const me = this.me; if (!me) return;
+    const p = this.player;
+    me.g.visible = !!this.thirdPerson && !this.riding;
+    if (!me.g.visible) return;
+    me.g.position.copy(p.pos);
+    me.g.rotation.y = p.yaw + Math.PI;
+    const sp = Math.hypot(p.vel.x, p.vel.z);
+    me.walk += dt * sp * 2.2;
+    const sw = sp > 0.3 ? Math.sin(me.walk) * 0.6 : 0;
+    me.legs[0].rotation.x = sw; me.legs[1].rotation.x = -sw;
+    me.arms[0].rotation.x = -sw + (this.mouse.left ? -1.2 : 0); me.arms[1].rotation.x = sw;
+  }
+
+  thirdPersonCamera(dt) {
+    const eye = this.eye(), d = this.lookDir();
+    const want = 3.6;
+    let dist = want;
+    for (let s = 0.5; s <= want; s += 0.25) {
+      const q = eye.clone().addScaledVector(d, -s); q.y += 0.35 * s / want;
+      if (this.world.solidAt(Math.floor(q.x), Math.floor(q.y), Math.floor(q.z))) { dist = Math.max(0.3, s - 0.4); break; }
+    }
+    this.camDist3 = this.camDist3 ? this.camDist3 + (dist - this.camDist3) * Math.min(1, dt * (dist < this.camDist3 ? 15 : 3)) : dist;
+    const cam = eye.addScaledVector(d, -this.camDist3); cam.y += 0.35 * this.camDist3 / want;
+    this.camera.position.copy(cam);
+    this.camera.rotation.set(this.player.pitch, this.player.yaw, 0, 'YXZ');
+  }
+
   // ---------------- cars and the plane ----------------
   toggleRide() {
     if (!this.playing || !this.rides) return;
@@ -785,12 +842,14 @@ class Game {
     const now = performance.now();
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
-    this.hand.visible = !!this.world && !this.riding;
+    this.hand.visible = !!this.world && !this.riding && !this.thirdPerson;
     if (this.world && this.playing) this.update(dt);
     if (this.world) {
       this.updateSky();
       const p = this.player;
+      this.updateMe(dt);
       if (this.riding) this.chaseCamera(dt);
+      else if (this.thirdPerson) this.thirdPersonCamera(dt);
       else {
         this.camera.position.set(p.pos.x, p.pos.y + 1.6, p.pos.z);
         this.camera.rotation.set(p.pitch, p.yaw, 0, 'YXZ');
@@ -887,7 +946,7 @@ class Game {
     // cats
     for (const c of this.cats) c.update(dt, this.world, p, this.glooms, this);
     const near = this.nearestCat(2.6);
-    $('hint').textContent = near ? this.t.petHint(near.name) : '';
+    $('hint').textContent = near ? (this.isTouch ? `🐾 ${near.name}` : this.t.petHint(near.name)) : '';
 
     // city life and friends
     this.net.update(dt);
