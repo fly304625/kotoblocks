@@ -8,6 +8,7 @@ import { buildRideMesh } from './rides.js';
 import { cleanOutfit } from './outfit.js';
 import { makeLabel } from './cats.js';
 import { mulberry32 } from './noise.js';
+import { SIZE } from './world.js';
 
 const APP_ID = 'kotoblocks.github.io/v1';
 // The same list for everyone, so host and guest always meet on the same relays.
@@ -50,7 +51,14 @@ export function newCode() {
   return [...a].map((v) => ALPHA[v % ALPHA.length]).join('');
 }
 export const cleanCode = (s) => (s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
-const cleanName = (s) => String(s || '').replace(/[\u0000-\u001f]/g, '').slice(0, 16) || '🙂';
+// Names of other players are the only free text a child sees from strangers, so they are kept short and plain:
+// no links, no phone numbers, no rude words (then the player is shown just as a smiley).
+const BAD_NAME = /(https?:|www\.|\.(com|net|org|ua|ru|io|me|gg|ly|tv)\b|t\.me|@|хуй|хує|хуе|пизд|бля|єба|еба|ебл|йоб|сука|сучк|fuck|shit|bitch|dick|cunt|porn|sex|секс|nigg|fag)/i;
+export const cleanName = (s) => {
+  const n = String(s || '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim();
+  if (!n || BAD_NAME.test(n.replace(/[\s._\-*]/g, '')) || BAD_NAME.test(n)) return '🙂';
+  return n.replace(/\d{4,}/g, '…').slice(0, 16);
+};
 const num = (v) => (typeof v === 'number' && isFinite(v) ? v : 0);
 
 export const EMOTES = ['👋', '❤️', '👍', '🎉'];
@@ -147,7 +155,50 @@ export class Net {
     this.avatars = new Map();
     this.sendT = 0;
     this.tickT = 0;
+    this.blocked = new Set(); // players the host removed: their messages are ignored
+    this.locked = false; // the host closed the room to new players
+    this.undo = new Map(); // block index -> what was there before a friend changed it (host only)
+    this.rate = new Map(); // peerId -> { all, set, t }
   }
+
+  // At most ~40 messages and ~12 block changes a second from one player; the rest is dropped.
+  allow(peerId, isSet) {
+    const now = performance.now() / 1000;
+    let r = this.rate.get(peerId);
+    if (!r) { r = { all: 60, set: 30, t: now }; this.rate.set(peerId, r); }
+    const dt = Math.min(5, now - r.t); r.t = now;
+    r.all = Math.min(60, r.all + dt * 40); r.set = Math.min(30, r.set + dt * 12);
+    if (r.all < 1) return false;
+    r.all--;
+    if (isSet) { if (r.set < 1) return false; r.set--; }
+    return true;
+  }
+
+  // ---- host controls ----
+  players() { return [...this.avatars.entries()].map(([id, a]) => ({ id, name: a.name })); }
+  kick(peerId) {
+    if (!this.isHost || !this.room) return;
+    this.send({ t: 'kick' }, peerId);
+    this.send({ t: 'ban', id: peerId });
+    this.blocked.add(peerId);
+    const a = this.avatars.get(peerId);
+    if (a) { a.dispose(); this.avatars.delete(peerId); }
+    this.game.updateHUD();
+  }
+  setLocked(v) { this.locked = !!v; }
+  // put back every block that friends changed in this room
+  undoFriends() {
+    const w = this.game.world;
+    if (!this.isHost || !w) return 0;
+    let n = 0;
+    for (const [i, b] of this.undo) {
+      const x = i % SIZE, z = Math.floor(i / SIZE) % SIZE, y = Math.floor(i / (SIZE * SIZE));
+      if (w.set(x, y, z, b)) { this.sendSet(x, y, z, b); n++; }
+    }
+    this.undo.clear();
+    return n;
+  }
+  ownEdit(x, y, z) { if (this.isHost && this.undo.size && this.game.world) this.undo.delete(this.game.world.idx(x, y, z)); }
 
   get active() { return !!this.room; }
   get friends() { return this.avatars.size; }
@@ -160,6 +211,7 @@ export class Net {
     this.hostPeer = null;
     this.welcomed = isHost;
     this.peerTrouble = false;
+    this.blocked = new Set(); this.locked = false; this.undo = new Map(); this.rate = new Map();
     this.room = joinRoom({ appId: APP_ID, password: 'kotoblocks-' + code, maxUsers: isHost ? this.limit : MAX_PLAYERS, identity: 'none', relayConfig: { urls: RELAYS, warnOnRelayFailure: false }, turnConfig: turnServers }, 'room-' + code);
     this.act = this.room.makeAction('m');
     this.act.onMessage((d, ctx) => { try { this.onMsg(d, ctx.peerId); } catch (e) { console.warn(e); } });
@@ -208,6 +260,8 @@ export class Net {
 
   onJoin(peerId) {
     const g = this.game;
+    if (this.blocked.has(peerId)) return;
+    if (this.isHost && this.locked) { this.send({ t: 'locked' }, peerId); return; }
     if (this.isHost && this.avatars.size + 1 >= this.limit) { this.send({ t: 'full' }, peerId); return; }
     this.sendHello(peerId);
     if (this.isHost && g.world) {
@@ -232,10 +286,15 @@ export class Net {
   }
 
   onMsg(d, peerId) {
-    if (!d || typeof d !== 'object') return;
+    if (!d || typeof d !== 'object' || this.blocked.has(peerId)) return;
+    if (!this.allow(peerId, d.t === 'set')) return;
     const g = this.game;
+    const fromHost = !this.isHost && peerId === this.hostPeer;
     switch (d.t) {
       case 'full': if (!this.isHost && !this.welcomed) this.fail('full'); break;
+      case 'locked': if (!this.isHost && !this.welcomed) this.fail('locked'); break;
+      case 'kick': if (fromHost) { const cb = g.onKicked && (() => g.onKicked()); this.close(); if (cb) cb(); } break;
+      case 'ban': if (fromHost && typeof d.id === 'string') { this.blocked.add(d.id); const a = this.avatars.get(d.id); if (a) { a.dispose(); this.avatars.delete(d.id); g.updateHUD(); } } break;
       case 'hello': { this.game.stickers?.add('friend'); const a = this.avatar(peerId, d.name); a.name = cleanName(d.name); a.setName(a.name); if (d.o) a.setOutfit(cleanOutfit(d.o)); break; }
       case 'welcome':
         if (this.isHost || this.welcomed) return;
@@ -245,13 +304,18 @@ export class Net {
         g.startGuestWorld({
           loc: ['city', 'island', 'snow'].includes(d.loc) ? d.loc : 'city', seed: num(d.seed) | 0,
           mode: d.mode === 'adventure' ? 'adventure' : 'build', time: num(d.time) % 1,
-          edits: Array.isArray(d.edits) ? d.edits.filter((e) => Array.isArray(e) && e.length === 2).map(([i, b]) => [num(i) | 0, num(b) | 0]) : [],
+          edits: Array.isArray(d.edits) ? d.edits.slice(0, 3e6).filter((e) => Array.isArray(e) && e.length === 2).map(([i, b]) => [num(i) | 0, num(b) | 0]) : [],
         });
         break;
       case 'p': if (g.world) { const a = this.avatar(peerId, '…'); a.target = [num(d.x), num(d.y), num(d.z), num(d.yaw)]; a.setRide(num(d.r) | 0, num(d.rr)); } break;
       case 'emo': { const e = EMOTES[num(d.e) | 0]; const a = this.avatars.get(peerId); if (e && a && g.world) { a.emote(e); g.toast(`${a.name}: ${e}`, 2.5); g.audio.chirp(); } break; }
       case 'fw': if (g.world) g.launchFirework(num(d.x), num(d.y), num(d.z), false); break;
-      case 'set': if (g.world && (this.welcomed)) { g.world.set(num(d.x) | 0, num(d.y) | 0, num(d.z) | 0, num(d.b) & 63); g.flashBlock?.(num(d.x) | 0, num(d.y) | 0, num(d.z) | 0); } break;
+      case 'set': if (g.world && this.welcomed && this.avatars.has(peerId)) {
+        const x = num(d.x) | 0, y = num(d.y) | 0, z = num(d.z) | 0, w = g.world;
+        if (!w.inside(x, y, z)) break;
+        if (this.isHost) { const i = w.idx(x, y, z); if (!this.undo.has(i)) this.undo.set(i, w.data[i]); }
+        w.set(x, y, z, num(d.b) & 63); g.flashBlock?.(x, y, z);
+      } break;
       case 'tick':
         if (this.isHost || peerId !== this.hostPeer || !g.world) return;
         g.time = num(d.time) % 1;

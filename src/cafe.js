@@ -114,8 +114,8 @@ export class Cafe {
     if (!ids.includes(c.order)) ids[Math.floor(Math.random() * ids.length)] = c.order;
     L.ui(t.cafeTitle(g.friends.name(c.p)), note || t.cafeStock(Object.entries(st).filter(([, n]) => n > 0).map(([k, n]) => `${t.cropNames[k] || k} ${n}`).join(', ') || t.cafeNoStock), ids.map((id) => {
       const it = MENU[id], ok = this.canMake(id);
-      return [`${it.icon} ${t.menu[id]} <small>${it.price} 🪙${it.needs ? ' · ' + t.cafeNeeds(t.cropNames[it.needs]) : ''}</small>`, ok ? () => this.serve(c, id) : null];
-    }).concat([[t.close, () => L.closeUI(), 'bye']]), `<div class="order"><span class="who">🙂</span><span class="ask">${t.cafeOrder(t.menu[c.order], MENU[c.order].icon)}</span></div>`);
+      return [`${it.icon} ${t.cafeMenu[id]} <small>${it.price} 🪙${it.needs ? ' · ' + t.cafeNeeds(t.cropNames[it.needs]) : ''}</small>`, ok ? () => this.serve(c, id) : null];
+    }).concat([[t.close, () => L.closeUI(), 'bye']]), `<div class="order"><span class="who">🙂</span><span class="ask">${t.cafeOrder(t.cafeMenu[c.order], MENU[c.order].icon)}</span></div>`);
   }
 
   serve(c, id) {

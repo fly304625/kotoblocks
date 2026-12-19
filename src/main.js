@@ -113,6 +113,7 @@ class Game {
       () => (this.home && this.home.nearBed(this.player.pos) ? [this.t.sleep, () => this.sleep()] : null),
     ];
     this.setupInstall();
+    this.keepSaves();
     this.bindInput();
     this.buildMenu();
     window.addEventListener('resize', () => this.onResize());
@@ -209,7 +210,7 @@ class Game {
       player: { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, pitch: p.pitch, hp: p.hp },
       inventory: this.inventory, time: this.time, stars: this.stars, bed: this.bedSet ? this.spawn.toArray() : undefined, chests: this.treasures ? [...this.treasures.opened] : [], gifts: this.gifts ? this.gifts.toSave() : undefined, npc: this.friends ? this.friends.toSave() : undefined, decor: this.decor ? this.decor.toSave() : undefined,
     };
-    try { localStorage.setItem(saveKey(loc), JSON.stringify(save)); } catch (e) { console.warn('save failed', e); }
+    try { localStorage.setItem(saveKey(loc), JSON.stringify(save)); } catch (e) { console.warn('save failed', e); this.saveFailed(); }
   }
 
   // ---------------- scene extras ----------------
@@ -478,6 +479,8 @@ class Game {
     $('fsBtn').textContent = document.fullscreenElement ? t.fsOff : t.fsOn;
     $('soundBtn').textContent = `${t.sound}: ${this.settings.sound ? '🔊' : '🔇'}`;
     $('privacy').textContent = t.privacy;
+    $('privacyLink').textContent = t.privacyLink;
+    $('privacyLink').href = window.KB_NO_NET ? 'https://fly304625.github.io/kotoblocks/privacy.html' : 'privacy.html';
     if (this.noGL) { $('privacy').textContent = t.noGL; $('privacy').classList.add('warn'); $('playBtn').disabled = true; $('hostBtn').disabled = true; $('joinBtn').disabled = true; }
     $('pausedTitle').textContent = t.paused;
     $('resumeBtn').textContent = t.resume;
@@ -550,6 +553,12 @@ class Game {
       $('togetherBtn').onclick = () => host(true);
       $('inviteBtn').onclick = () => this.shareRoom();
       $('shareBtn2').onclick = () => this.shareRoom();
+      $('lockBtn').onclick = () => { this.net.setLocked(!this.net.locked); this.buildHostBox(); };
+      $('undoBtn').onclick = async () => {
+        if (!this.net.undo.size) { this.toast(this.t.undoNone, 3); return; }
+        if (!(await this.askConfirm(this.t.undoConfirm))) return;
+        const n = this.net.undoFriends(); this.writeSave(); this.toast(this.t.undoDone(n), 4); this.buildHostBox();
+      };
       $('inviteJoin').onclick = () => { $('inviteBanner').classList.add('hidden'); history.replaceState(null, '', location.pathname + location.search); $('friendsBox').open = true; $('joinBtn').click(); };
       document.querySelectorAll('#emoBar button').forEach((b, i) => { b.onclick = (e) => { e.stopPropagation(); this.emote(i); }; b.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true }); });
       $('joinBtn').onclick = () => {
@@ -635,7 +644,38 @@ class Game {
       navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 
-  saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings)); }
+  saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings)); } catch (e) { this.saveFailed(); } }
+
+  // The browser refused to save (storage full or blocked): tell the player once a minute, so progress is not lost silently.
+  saveFailed() {
+    const now = Date.now();
+    if (this.saveWarnAt && now - this.saveWarnAt < 60000) return;
+    this.saveWarnAt = now;
+    this.toast(this.t.saveFail, 8);
+  }
+
+  // Ask the browser to keep the saves (Safari and Chrome may otherwise clear the data of sites not opened for a while).
+  keepSaves() { try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); } catch (e) { /* not supported */ } }
+
+  // the host's room panel in the pause menu: players with a Remove button, closing the room, undoing friends' blocks
+  buildHostBox() {
+    const show = this.net.active && this.net.isHost;
+    $('hostBox').classList.toggle('hidden', !show);
+    if (!show) return;
+    const t = this.t, box = $('roomPlayers');
+    box.textContent = '';
+    const list = this.net.players();
+    const head = document.createElement('p'); head.className = 'fine'; head.textContent = list.length ? t.playersTitle : t.playersNone; box.appendChild(head);
+    for (const { id, name } of list) {
+      const row = document.createElement('div'); row.className = 'row';
+      const n = document.createElement('span'); n.className = 'pname'; n.textContent = name;
+      const b = document.createElement('button'); b.className = 'small'; b.textContent = t.kickBtn;
+      b.onclick = async () => { if (await this.askConfirm(t.kickConfirm(name))) { this.net.kick(id); this.toast(t.kickDone(name), 3); } $('pause').classList.remove('hidden'); this.buildHostBox(); };
+      row.append(n, b); box.appendChild(row);
+    }
+    $('lockBtn').textContent = this.net.locked ? t.lockOff : t.lockOn;
+    $('undoBtn').textContent = t.undoBtn;
+  }
 
   showMenu() { this.map.toggle(false); this.buildMenu(); $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); }
 
@@ -656,6 +696,13 @@ class Game {
     this.toast(this.t.joined, 4);
   }
 
+  // the host removed this player from the room
+  onKicked() {
+    this.toast(this.t.kicked, 5);
+    setTimeout(() => { this.playing = false; $('pause').classList.add('hidden'); this.disposeWorld(); this.showMenu(); }, 2500);
+    this.updateHUD();
+  }
+
   onRoomClosed() {
     this.toast(this.t.roomClosed, 4);
     if (this.guest) setTimeout(() => { this.playing = false; $('pause').classList.add('hidden'); this.disposeWorld(); this.showMenu(); }, 2500);
@@ -663,7 +710,7 @@ class Game {
   }
 
   setBlock(x, y, z, b) {
-    if (this.world.set(x, y, z, b)) this.net.sendSet(x, y, z, b);
+    if (this.world.set(x, y, z, b)) { this.net.ownEdit(x, y, z); this.net.sendSet(x, y, z, b); }
   }
 
   enterGame() {
@@ -685,6 +732,7 @@ class Game {
     this.keys.clear();
     this.mouse.left = this.mouse.right = false;
     this.writeSave();
+    this.buildHostBox();
     $('pause').classList.remove('hidden');
   }
 
