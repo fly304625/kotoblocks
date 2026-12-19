@@ -84,6 +84,7 @@ export class GameMap {
     if (g.rides) for (const r of g.rides.list) if (r !== g.riding) out.push({ x: r.pos.x, z: r.pos.z, kind: r.kind === 'plane' ? 'plane' : 'mycar' });
     g.cats.forEach((c, i) => out.push({ x: c.pos.x, z: c.pos.z, kind: 'cat', color: CAT_COL[i], name: c.name }));
     for (const a of g.net.agents()) out.push({ x: a.pos.x, z: a.pos.z, kind: 'friend', name: a.name || '' });
+    if (g.life && g.world) out.push(...g.life.markers());
     return out;
   }
 
@@ -140,6 +141,13 @@ export class GameMap {
   }
 
   dot(ctx, m, unit, big) {
+    if (m.kind === 'goal') {
+      const r = 6 * unit * (big ? 1.5 : 1);
+      ctx.beginPath(); ctx.arc(m.x, m.z, r, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.lineWidth = unit * 1.5; ctx.strokeStyle = '#ff4d7d'; ctx.stroke();
+      ctx.font = `${r * 1.25}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(m.icon, m.x, m.z + r * 0.08); ctx.textBaseline = 'alphabetic';
+      return;
+    }
     const r = (m.kind === 'car' ? 2.2 : m.kind === 'cat' ? 3.2 : m.kind === 'mycar' ? 3.4 : m.kind === 'plane' ? 4.5 : 4.5) * unit * (big ? 1.6 : 1);
     ctx.beginPath(); ctx.arc(m.x, m.z, r, 0, Math.PI * 2);
     ctx.fillStyle = m.kind === 'car' ? '#ffd23f' : m.kind === 'cat' ? m.color : m.kind === 'mycar' || m.kind === 'plane' ? '#2f9bff' : '#b27cff';

@@ -1,7 +1,7 @@
 // Offline support for the installed game. Same-origin files only; nothing is sent anywhere.
 // The file list and VERSION are filled in by tools/sw-list.js.
-const VERSION = 'bd20a803af';
-const FILES = ["./","index.html","style.css","manifest.webmanifest","src/audio.js","src/backup.js","src/blocks.js","src/cats.js","src/festive.js","src/fireworks.js","src/friends.js","src/glooms.js","src/home.js","src/i18n.js","src/main.js","src/map.js","src/net.js","src/noise.js","src/outfit.js","src/people.js","src/play.js","src/rides.js","src/stickers.js","src/textures.js","src/treasure.js","src/vehicles.js","src/wardrobe.js","src/world.js","vendor/three.module.js","vendor/three.core.js","vendor/trystero.mjs","icons/apple-touch-180.png","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png"];
+const VERSION = '065e2acde5';
+const FILES = ["./","index.html","style.css","manifest.webmanifest","src/audio.js","src/backup.js","src/blocks.js","src/cats.js","src/festive.js","src/fireworks.js","src/friends.js","src/glooms.js","src/home.js","src/i18n.js","src/life.js","src/main.js","src/map.js","src/net.js","src/noise.js","src/outfit.js","src/people.js","src/play.js","src/rides.js","src/stickers.js","src/textures.js","src/treasure.js","src/vehicles.js","src/wardrobe.js","src/world.js","vendor/three.module.js","vendor/three.core.js","vendor/trystero.mjs","icons/apple-touch-180.png","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png"];
 const CACHE = 'kotoblocks-' + VERSION;
 
 self.addEventListener('install', (e) => {

@@ -43,7 +43,7 @@ Snow always falls in the snowy mountains. From 1 December to 19 January it snows
 Under the tree there are five presents a day: a fireworks show, a festive hat, stars, a hug from your pets and a bag of magic blocks. Walk up to the tree and press **F** (or tap **Open a present**). New presents appear the next day.
 
 ### Sticker book
-Little achievements turn into stickers: the first treasure, the first flight, feeding the pets, sleeping at home, 100 blocks built and more, 21 in all. Open **Stickers** in the menu or the pause screen to see which ones you have and how to get the rest. They are kept only on this device.
+Little achievements turn into stickers: the first treasure, the first flight, feeding the pets, sleeping at home, 100 blocks built and more, 23 in all. Open **Stickers** in the menu or the pause screen to see which ones you have and how to get the rest. They are kept only on this device.
 
 ### Backup
 Everything is saved on the device by itself. To move your worlds to another phone or keep them safe if the browser data is cleared, open **💾 Backup** in the menu and press **Save to file**.
@@ -53,6 +53,11 @@ Later press **Open from file** on any device and choose that file: all worlds, y
 The people walking in the city (and a few neighbours near the home on the island and in the mountains) can become your friends. Walk up and press **F** (or tap **Talk**).
 You talk by choosing ready-made phrases; nothing is typed and nothing goes online. Say hi and share a sweet to earn hearts, and with two hearts you can say "Let's be friends!".
 A friend can come along with you (up to three at once) and play: tag, hide and seek, a dance party, or building something together next to you.
+
+### Jobs and school
+Next to the start in every location there is a **Jobs and school** board. Jobs are little games that pay play coins 🪙 (not real money, nothing to buy with real money):
+mail carrier (take letters to people), baker (give customers what they ask for), vet (help animals), bus driver (drive to every stop, city only) and builder (build a little house from a plan).
+Some jobs open after a short course at school: three easy questions, two right answers give a diploma.
 
 ### Install
 Press **📲 Install the game** in the menu to put the game on your home screen like an app. It then opens full screen and also works without internet (playing with friends needs internet).
@@ -158,7 +163,7 @@ not affiliated with any other game or company.
 Під ялинкою щодня п'ять подарунків: святковий салют, святкова шапка, зірочки, обійми улюбленців і набір чарівних блоків. Підійди до ялинки й натисни **F** (або торкнись **Відкрити подарунок**). Наступного дня з'являються нові.
 
 ### Наліпки
-За маленькі досягнення дають наліпки: перший скарб, перший політ, нагодовані улюбленці, сон удома, 100 поставлених блоків і ще багато, всього 21. Відкрий **Наліпки** в меню або на паузі, щоб побачити зібрані й дізнатися, як отримати інші. Вони зберігаються лише на цьому пристрої.
+За маленькі досягнення дають наліпки: перший скарб, перший політ, нагодовані улюбленці, сон удома, 100 поставлених блоків і ще багато, всього 23. Відкрий **Наліпки** в меню або на паузі, щоб побачити зібрані й дізнатися, як отримати інші. Вони зберігаються лише на цьому пристрої.
 
 ### Резервна копія
 Усе зберігається на пристрої саме. Щоб перенести світи на інший телефон або не втратити їх, якщо очистити дані браузера, відкрий у меню **💾 Резервна копія** і натисни **Зберегти у файл**.
@@ -168,6 +173,11 @@ not affiliated with any other game or company.
 Люди, які гуляють містом (а на острові й у горах кілька сусідів біля дому), можуть стати твоїми друзями. Підійди й натисни **F** (або торкнись **Поговорити**).
 Розмова йде готовими фразами на вибір: нічого не треба писати, і нічого не йде в інтернет. Привітайся й пригости цукеркою, щоб отримати сердечка, а з двома сердечками можна сказати «Давай дружити!».
 Друг може ходити з тобою (до трьох одночасно) і гратися: квач, хованки, танці або збудувати щось разом поруч.
+
+### Робота й навчання
+Біля старту в кожній локації стоїть дошка **Робота й навчання**. Робота це маленькі ігри, за які дають ігрові монетки 🪙 (не справжні гроші, за справжні гроші нічого не купується):
+листоноша (рознести листи людям), пекар (дати покупцям те, що вони просять), ветлікар (допомогти тваринкам), водій автобуса (об'їхати всі зупинки, лише в місті) і будівельник (збудувати будиночок за кресленням).
+Деякі роботи відкриваються після короткого курсу в школі: три легкі запитання, дві правильні відповіді дають диплом.
 
 ### Встановлення
 Кнопка **📲 Встановити гру** в меню додає гру на головний екран, як застосунок. Тоді вона відкривається на весь екран і працює навіть без інтернету (для гри з друзями інтернет потрібен).

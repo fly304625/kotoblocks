@@ -280,3 +280,18 @@ body.touch .talkopts kbd { display: none; }
 #playStatus { font-size: 18px; background: rgba(232,74,140,.8); padding: 2px 10px; border-radius: 12px; }
 #playStatus:empty { display: none; }
 @media (max-height: 480px) { .talkcard h2 { font-size: 19px; } .talkline { font-size: 15px; padding: 6px 10px; } .talkopts button { font-size: 14px; padding: 6px 8px; } }
+
+/* jobs and school */
+#life { background: rgba(20, 27, 56, .35); }
+.lifecard { width: min(560px, 96vw); text-align: left; }
+.lifecard h2 { margin: 0 0 2px; font-size: 22px; }
+.lifecard #lifeInfo { text-align: left; margin: 0 0 8px; font-size: 15px; }
+.lifecard small { display: block; font-size: 12px; color: #5b6478; font-weight: 700; }
+.lifecard button:disabled { opacity: .55; }
+.lifecard button.school { background: #d8f0ff; }
+.lifecard .question { background: #fff3c4; border-radius: 16px; padding: 10px 14px; font-size: 19px; font-weight: 800; margin: 0 0 10px; }
+.lifecard .order { display: flex; align-items: center; gap: 12px; background: #fff3c4; border-radius: 16px; padding: 8px 14px; margin: 0 0 10px; }
+.lifecard .order .who { font-size: 46px; }
+.lifecard .order .ask { font-size: 19px; font-weight: 800; }
+.lifecard .diploma { font-size: 64px; text-align: center; }
+@media (max-height: 480px) { .lifecard h2 { font-size: 18px; } .lifecard .order .who { font-size: 34px; } .lifecard .question, .lifecard .order .ask { font-size: 16px; } }
