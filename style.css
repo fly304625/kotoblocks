@@ -265,3 +265,18 @@ body.touch #emoBar kbd { display: none; }
 
 .backup { background: #eef6ff; }
 .backup .row { flex-wrap: wrap; justify-content: center; }
+
+/* talking with people */
+#talk { background: rgba(20, 27, 56, .35); }
+.talkcard { width: min(520px, 96vw); text-align: left; }
+.talkcard h2 { margin: 0 0 6px; font-size: 24px; }
+.talkcard .hearts { color: #e84a8c; letter-spacing: 2px; }
+.talkline { background: #fff3c4; border-radius: 16px; padding: 10px 14px; font-size: 18px; font-weight: 700; margin: 0 0 10px; position: relative; }
+.talkopts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.talkopts button { text-align: left; margin: 0; font-size: 16px; }
+.talkopts button.bye { background: #eef0f4; }
+.talkopts kbd { display: inline-block; min-width: 18px; text-align: center; background: #fff; border-radius: 6px; font-size: 12px; padding: 0 4px; margin-right: 4px; font-family: inherit; }
+body.touch .talkopts kbd { display: none; }
+#playStatus { font-size: 18px; background: rgba(232,74,140,.8); padding: 2px 10px; border-radius: 12px; }
+#playStatus:empty { display: none; }
+@media (max-height: 480px) { .talkcard h2 { font-size: 19px; } .talkline { font-size: 15px; padding: 6px 10px; } .talkopts button { font-size: 14px; padding: 6px 8px; } }

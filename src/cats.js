@@ -311,7 +311,7 @@ export class Cat {
 }
 
 let _heart;
-function heartTexture() {
+export function heartTexture() {
   if (_heart) return _heart;
   const c = document.createElement('canvas');
   c.width = c.height = 64;

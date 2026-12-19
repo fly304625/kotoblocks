@@ -21,7 +21,7 @@
 <div id="sleepFade"></div>
 
 <div id="hud" class="hidden">
-  <div id="topbar"><span id="playerName"></span><span id="hearts"></span><span id="stars"></span><span id="roomInfo"></span><span id="clock"></span></div>
+  <div id="topbar"><span id="playerName"></span><span id="hearts"></span><span id="stars"></span><span id="roomInfo"></span><span id="playStatus"></span><span id="clock"></span></div>
   <div id="cross"></div>
   <div id="breakRing"></div>
   <div id="toast"></div>
@@ -111,6 +111,14 @@
     <button id="menuBtn" class="small"></button>
     <h3 id="controlsTitle2"></h3>
     <ul id="controlsList2" class="ctl"></ul>
+  </div>
+</div>
+
+<div id="talk" class="overlay hidden">
+  <div class="card talkcard">
+    <h2><span id="talkName"></span> <span id="talkHearts" class="hearts"></span></h2>
+    <p id="talkLine" class="talkline"></p>
+    <div id="talkOpts" class="talkopts"></div>
   </div>
 </div>
 

@@ -101,9 +101,10 @@ export function buildFigure(rand, kid, outfit) {
 }
 
 class Person {
-  constructor(scene, rand, li, lj) {
+  constructor(scene, rand, li, lj, home) {
     this.rand = rand;
     const kid = rand() < 0.25;
+    this.kid = kid;
     const fig = buildFigure(rand, kid);
     this.legs = fig.legs; this.arms = fig.arms; this.head = fig.head;
     const g = fig.g;
@@ -123,7 +124,21 @@ class Person {
     this.greetCd = rand() * 5;
     this.bubble = null;
     this.bubbleLife = 0;
-    this.place(0);
+    if (home) { this.free = true; this.pos.copy(home); this.home = home.clone(); } else this.place(0);
+  }
+
+  // walking freely (friends, games, villagers): returns true while moving
+  stepTo(tx, tz, speed, dt, world) {
+    const dx = tx - this.pos.x, dz = tz - this.pos.z, d = Math.hypot(dx, dz);
+    if (d < 0.15) return false;
+    const s = Math.min(d, speed * dt), nx = this.pos.x + dx / d * s, nz = this.pos.z + dz / d * s;
+    const gy = world.groundNear(nx, this.pos.y, nz);
+    if (gy - this.pos.y > 1.2) { this.stuckT = (this.stuckT || 0) + dt; return true; }
+    this.stuckT = 0;
+    this.pos.x = nx; this.pos.z = nz;
+    this.pos.y += (gy - this.pos.y) * Math.min(1, dt * 12);
+    this.faceYaw = Math.atan2(dx, dz);
+    return true;
   }
 
   pathPoint(p) {
@@ -158,12 +173,12 @@ class Person {
     this.remoteYaw = this.target[2];
   }
 
-  say(text) {
+  say(text, secs = 3) {
     if (this.bubble) this.g.remove(this.bubble);
     this.bubble = bubble(text);
     this.bubble.position.set(0, 2.25, 0);
     this.g.add(this.bubble);
-    this.bubbleLife = 3;
+    this.bubbleLife = secs;
   }
 
   update(dt, game) {
@@ -182,7 +197,8 @@ class Person {
       this.pause = 2.2;
     }
     let moving = false;
-    if (this.remote) moving = this.remoteMoving;
+    if (this.ctl && !this.remote) moving = this.ctl(dt, this, game);
+    else if (this.remote) moving = this.remoteMoving;
     else if (this.pause > 0) this.pause -= dt;
     else {
       if (this.rand() < dt * 0.03) this.pause = 1 + this.rand() * 3;
@@ -199,9 +215,9 @@ class Person {
         moving = true;
       }
     }
-    if (!this.remote) this.place();
-    let want = this.remote ? this.remoteYaw : Math.atan2(this.mx, this.mz);
-    if (this.bubbleLife > 0 && dP < 5) want = Math.atan2(toP.x, toP.z);
+    if (!this.remote && !this.ctl) this.place();
+    let want = this.remote ? this.remoteYaw : this.ctl ? (this.faceYaw ?? this.yaw) : Math.atan2(this.mx, this.mz);
+    if (this.bubbleLife > 0 && dP < 5 && !(this.ctl && moving)) want = Math.atan2(toP.x, toP.z);
     let diff = want - this.yaw;
     while (diff > Math.PI) diff -= Math.PI * 2;
     while (diff < -Math.PI) diff += Math.PI * 2;
@@ -210,13 +226,16 @@ class Person {
     const sw = moving ? Math.sin(this.walk) * 0.6 : 0;
     this.legs[0].rotation.x = sw; this.legs[1].rotation.x = -sw;
     this.arms[0].rotation.x = -sw; this.arms[1].rotation.x = sw;
+    if (this.dance) { this.dance -= dt; const t = performance.now() / 150; this.arms[0].rotation.x = this.arms[1].rotation.x = -2.6 + Math.sin(t) * 0.5; this.bob = Math.abs(Math.sin(t)) * 0.4; if (this.dance <= 0) { this.dance = 0; this.bob = 0; } }
     if (this.bubbleLife > 0) {
       this.bubbleLife -= dt;
       this.arms[1].rotation.x = -2.6 + Math.sin(performance.now() / 120) * 0.3; // wave
       this.arms[1].rotation.z = 0.2;
       if (this.bubbleLife <= 0) { this.g.remove(this.bubble); this.bubble = null; this.arms[1].rotation.z = 0; }
     }
+    if (this.hearts) { for (const h of this.hearts) { h.life -= dt; h.s.position.y += dt * 0.8; h.s.material.opacity = Math.max(0, h.life); } this.hearts = this.hearts.filter((h) => { if (h.life > 0) return true; this.g.remove(h.s); return false; }); }
     this.g.position.copy(this.pos);
+    if (this.bob) this.g.position.y += this.bob;
     this.g.rotation.y = this.yaw;
   }
 }
@@ -241,4 +260,49 @@ export class Crowd {
   snapshot() { const a = []; for (const p of this.people) a.push(+p.pos.x.toFixed(2), +p.pos.z.toFixed(2), +p.yaw.toFixed(2)); return a; }
   applySnapshot(a) { this.people.forEach((p, i) => { p.remote = true; p.target = [a[i * 3], a[i * 3 + 1], a[i * 3 + 2]]; }); }
   dispose() { for (const p of this.people) this.scene.remove(p.g); this.people = []; }
+}
+
+// people in the island and snow locations: they stroll around near the home
+export class Villagers {
+  constructor(scene, world, seed) {
+    this.scene = scene;
+    this.people = [];
+    const rand = mulberry32(seed ^ 0x51ab);
+    const h = world.homeInfo;
+    if (!h) return;
+    for (let k = 0; k < 6; k++) {
+      for (let tries = 0; tries < 40; tries++) {
+        const x = h.x0 - 10 + rand() * 40, z = h.z0 - 12 + rand() * 36;
+        const y = world.groundNear(x, h.y0 + 2, z);
+        if (Math.abs(y - (h.y0 + 1)) > 3 || world.get(Math.floor(x), y - 1, Math.floor(z)) === 10) continue;
+        if (x > h.x0 - 1 && x < h.x0 + 16 && z > h.z0 - 1 && z < h.z0 + 12) continue; // not inside the house
+        const p = new Person(scene, rand, 0, 0, new THREE.Vector3(x, y, z));
+        p.wander = { t: rand() * 3 };
+        this.people.push(p);
+        break;
+      }
+    }
+  }
+  update(dt, game) {
+    const pp = game.player.pos;
+    for (const p of this.people) {
+      if (!p.ctl) p.ctl = wanderCtl;
+      p.update(dt, game);
+      p.g.visible = Math.abs(p.pos.x - pp.x) < 70 && Math.abs(p.pos.z - pp.z) < 70;
+    }
+  }
+  dispose() { for (const p of this.people) this.scene.remove(p.g); this.people = []; }
+}
+
+export function wanderCtl(dt, p, game) {
+  const w = p.wander || (p.wander = { t: 0 });
+  if (p.pause > 0) { p.pause -= dt; return false; }
+  w.t -= dt;
+  if (!w.target || w.t <= 0 || (p.stuckT || 0) > 1) {
+    const a = p.rand() * Math.PI * 2, r = 2 + p.rand() * 9;
+    w.target = [p.home.x + Math.cos(a) * r, p.home.z + Math.sin(a) * r];
+    w.t = 4 + p.rand() * 6; p.stuckT = 0;
+    if (p.rand() < 0.3) { p.pause = 1 + p.rand() * 2; return false; }
+  }
+  return p.stepTo(w.target[0], w.target[1], p.speed * 0.8, dt, game.world);
 }

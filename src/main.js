@@ -5,7 +5,8 @@ import { Fireworks } from './fireworks.js';
 import { World, moveBox, inWater, SIZE, HEIGHT, G, LOCATIONS } from './world.js';
 import { Net, newCode, cleanCode, EMOTES } from './net.js';
 import { Traffic } from './vehicles.js';
-import { Crowd } from './people.js';
+import { Crowd, Villagers } from './people.js';
+import { Friends } from './friends.js';
 import { makeAtlasCanvas, makeEmissiveCanvas, makeAtlasTexture, tileUV, blockIcon } from './textures.js';
 import { Cat, CAT_DEFS, Parrot } from './cats.js';
 import { Gloom } from './glooms.js';
@@ -102,6 +103,7 @@ class Game {
       () => this.doorAction(),
       () => { const f = this.findNear([B.FIREWORK], 2.4); return f ? [this.t.fireworkGo, () => this.launchFirework(f.x + 0.5, f.y + 1, f.z + 0.5, true)] : null; },
       () => (this.petPlay ? this.petPlay.action() : null),
+      () => (this.friends ? this.friends.action() : null),
       () => (this.home && this.home.nearBed(this.player.pos) ? [this.t.sleep, () => this.sleep()] : null),
     ];
     this.setupInstall();
@@ -130,6 +132,7 @@ class Game {
     if (sv && Array.isArray(sv.bed) && sv.bed.every(Number.isFinite)) this.spawn = new THREE.Vector3(...sv.bed);
     this.traffic = loc === 'city' ? new Traffic(this.scene, this.world, seed) : null;
     this.crowd = loc === 'city' ? new Crowd(this.scene, this.world, seed) : null;
+    this.villagers = loc !== 'city' ? new Villagers(this.scene, this.world, seed) : null;
     this.makeOutskirts(loc);
     this.rides = new Rides(this.scene, this.world);
     this.riding = null;
@@ -155,6 +158,7 @@ class Game {
     this.treasures = new Treasures(this, sv && sv.chests);
     const season = festiveSeason();
     this.snowfall = loc === 'snow' || season ? new Snowfall(this.scene) : null;
+    this.friends = new Friends(this, (this.crowd || this.villagers).people, sv && sv.npc);
     this.gifts = season && this.world.homeInfo ? new Gifts(this, sv && sv.gifts) : null;
     this.buildMe();
     this.stickers.visit(loc);
@@ -178,7 +182,9 @@ class Game {
     this.snowfall?.dispose(); this.snowfall = null;
     this.home?.dispose(); this.home = null;
     if (this.me) { this.scene.remove(this.me.g); this.me = null; }
+    this.friends?.dispose(); this.friends = null;
     this.crowd?.dispose();
+    this.villagers?.dispose(); this.villagers = null;
     this.scene.remove(this.outskirts);
     this.world = null;
   }
@@ -190,7 +196,7 @@ class Game {
     const save = this.saves[loc] = {
       kind: loc, seed: this.world.seed, mode: this.mode, edits: [...this.world.edits],
       player: { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, pitch: p.pitch, hp: p.hp },
-      inventory: this.inventory, time: this.time, stars: this.stars, bed: this.bedSet ? this.spawn.toArray() : undefined, chests: this.treasures ? [...this.treasures.opened] : [], gifts: this.gifts ? this.gifts.toSave() : undefined,
+      inventory: this.inventory, time: this.time, stars: this.stars, bed: this.bedSet ? this.spawn.toArray() : undefined, chests: this.treasures ? [...this.treasures.opened] : [], gifts: this.gifts ? this.gifts.toSave() : undefined, npc: this.friends ? this.friends.toSave() : undefined,
     };
     try { localStorage.setItem(saveKey(loc), JSON.stringify(save)); } catch (e) { console.warn('save failed', e); }
   }
@@ -268,6 +274,7 @@ class Game {
   bindInput() {
     const canvas = this.renderer.domElement;
     document.addEventListener('keydown', (e) => {
+      if (this.talking && this.friends) { this.friends.key(e.code); e.preventDefault(); return; }
       if (!this.playing) return;
       this.keys.add(e.code);
       if (e.code.startsWith('Digit')) {
@@ -315,10 +322,10 @@ class Game {
       this.updateHotbar();
     }, { passive: true });
     document.addEventListener('pointerlockchange', () => {
-      if (document.pointerLockElement === canvas) this.hadLock = true;
+      if (document.pointerLockElement === canvas) { this.hadLock = true; this.softTry = false; }
       else if (this.playing && this.hadLock) { this.hadLock = false; this.pause(); }
     });
-    document.addEventListener('pointerlockerror', () => { this.noLock = true; this.toast(this.t.dragHint, 4); });
+    document.addEventListener('pointerlockerror', () => { if (this.softTry) { this.softTry = false; return; } this.noLock = true; this.toast(this.t.dragHint, 4); });
     document.addEventListener('keydown', (e) => { if (e.code === 'Escape' && this.playing && this.noLock) this.pause(); });
     $('hotbar').addEventListener('click', (e) => {
       const slot = e.target.closest('.slot'); if (!slot) return;
@@ -333,6 +340,13 @@ class Game {
     const el = document.documentElement;
     if (document.fullscreenElement || !el.requestFullscreen) return;
     el.requestFullscreen({ navigationUI: 'hide' }).then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch { /* ignore */ } }).catch(() => {});
+  }
+
+  // try to take the mouse back after a talk; if the browser says no, a click on the game does it
+  softLock() {
+    if (this.noLock) return;
+    this.softTry = true;
+    try { const p = this.renderer.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch { /* the next click locks */ }
   }
 
   lock() {
@@ -519,7 +533,7 @@ class Game {
       $('nameInput').addEventListener('input', (e) => { this.settings.name = e.target.value.slice(0, 20); this.saveSettings(); });
       $('modeBuild').onclick = () => { this.chosenMode = 'build'; this.buildMenu(); };
       $('modeAdv').onclick = () => { this.chosenMode = 'adventure'; this.buildMenu(); };
-      $('langBtn').onclick = () => { this.settings.lang = this.settings.lang === 'uk' ? 'en' : 'uk'; this.saveSettings(); this.buildMenu(); };
+      $('langBtn').onclick = () => { this.settings.lang = this.settings.lang === 'uk' ? 'en' : 'uk'; this.saveSettings(); this.friends?.relabel(); this.buildMenu(); };
       $('soundBtn').onclick = () => { this.settings.sound = !this.settings.sound; this.audio.muted = !this.settings.sound; this.saveSettings(); this.buildMenu(); };
       $('playBtn').onclick = () => this.play(false);
       $('installBtn').onclick = async () => {
@@ -1174,6 +1188,8 @@ class Game {
     this.net.update(dt);
     this.map.update(dt);
     if (this.crowd) this.crowd.update(dt, this);
+    if (this.villagers) this.villagers.update(dt, this);
+    if (this.friends) { this.friends.update(dt); const st = this.friends.status(); if ($('playStatus').textContent !== st) $('playStatus').textContent = st; }
     if (this.traffic) {
       const r = this.riding, carPts = r && r.kind === 'car' ? [-1, 1].map((k) => ({ pos: r.pos.clone().addScaledVector(r.fwd, k * r.half), isPlayer: true })) : [];
       const agents = [{ pos: p.pos, isPlayer: true }, ...carPts, ...this.rides.list.filter((o) => o.kind === 'car' && o !== r).map((o) => ({ pos: o.pos })), ...this.crowd.people, ...this.cats, ...this.glooms, ...this.net.agents()];
