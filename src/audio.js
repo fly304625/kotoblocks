@@ -36,6 +36,7 @@ export class Audio {
   honk(big) { const f = big ? 220 : 340; this.tone(f, 0.18, 'square', 0.06); setTimeout(() => this.tone(f * 1.26, 0.22, 'square', 0.06), 200); }
   bark() { this.tone(330, 0.09, 'square', 0.08, -150); setTimeout(() => this.tone(300, 0.1, 'square', 0.07, -140), 140); this.noise(0.08, 0.05, 900); }
   crunch() { for (let i = 0; i < 4; i++) setTimeout(() => this.noise(0.05, 0.07, 2500), i * 140); }
+  jingle() { [[784, 0], [1047, 140], [1319, 280], [1175, 420], [1047, 560], [880, 700], [1047, 840], [1568, 1000]].forEach(([f, t]) => setTimeout(() => this.tone(f, 0.16, 'triangle', 0.09), t)); }
   boing() { this.tone(220, 0.25, 'sine', 0.12, 500); }
   chirp() { [1800, 2400, 2000].forEach((f, i) => setTimeout(() => this.tone(f, 0.07, 'sine', 0.07, 500), i * 90)); }
   hiss() { this.noise(0.15, 0.06, 4000); }

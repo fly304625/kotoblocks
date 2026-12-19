@@ -15,6 +15,7 @@ import { Wardrobe } from './wardrobe.js';
 import { Home } from './home.js';
 import { PetPlay } from './play.js';
 import { Treasures } from './treasure.js';
+import { festiveSeason, Snowfall, Gifts } from './festive.js';
 import { randomOutfit, cleanOutfit } from './outfit.js';
 import { buildFigure } from './people.js';
 import { Rides, PLANE } from './rides.js';
@@ -94,6 +95,7 @@ class Game {
     this.actionProviders = [
       () => { const r = this.rides && this.rides.nearest(this.player.pos, 2.2); return r ? [r.kind === 'plane' ? this.t.ridePlane : this.t.rideCar, () => this.enterRide(r)] : null; },
       () => (this.treasures ? this.treasures.action() : null),
+      () => (this.gifts ? this.gifts.action() : null),
       () => this.doorAction(),
       () => { const f = this.findNear([B.FIREWORK], 2.4); return f ? [this.t.fireworkGo, () => this.launchFirework(f.x + 0.5, f.y + 1, f.z + 0.5, true)] : null; },
       () => (this.petPlay ? this.petPlay.action() : null),
@@ -148,6 +150,9 @@ class Game {
     this.map.build(this.world);
     this.petPlay = new PetPlay(this);
     this.treasures = new Treasures(this, sv && sv.chests);
+    const season = festiveSeason();
+    this.snowfall = loc === 'snow' || season ? new Snowfall(this.scene) : null;
+    this.gifts = season && this.world.homeInfo ? new Gifts(this, sv && sv.gifts) : null;
     this.buildMe();
     this.saveTimer = 0;
     this.updateHotbar();
@@ -165,6 +170,8 @@ class Game {
     this.rides?.dispose();
     this.petPlay?.dispose(); this.petPlay = null;
     this.treasures?.dispose(); this.treasures = null;
+    this.gifts?.dispose(); this.gifts = null;
+    this.snowfall?.dispose(); this.snowfall = null;
     this.home?.dispose(); this.home = null;
     if (this.me) { this.scene.remove(this.me.g); this.me = null; }
     this.crowd?.dispose();
@@ -179,7 +186,7 @@ class Game {
     const save = this.saves[loc] = {
       kind: loc, seed: this.world.seed, mode: this.mode, edits: [...this.world.edits],
       player: { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, pitch: p.pitch, hp: p.hp },
-      inventory: this.inventory, time: this.time, stars: this.stars, bed: this.bedSet ? this.spawn.toArray() : undefined, chests: this.treasures ? [...this.treasures.opened] : [],
+      inventory: this.inventory, time: this.time, stars: this.stars, bed: this.bedSet ? this.spawn.toArray() : undefined, chests: this.treasures ? [...this.treasures.opened] : [], gifts: this.gifts ? this.gifts.toSave() : undefined,
     };
     try { localStorage.setItem(saveKey(loc), JSON.stringify(save)); } catch (e) { console.warn('save failed', e); }
   }
@@ -1076,6 +1083,8 @@ class Game {
     this.petPlay?.update(dt);
     this.fireworks?.update(dt);
     this.treasures?.update(dt);
+    this.gifts?.update(dt);
+    this.snowfall?.update(dt, this.camera.position);
     const near = this.nearestCat(2.6);
     $('hint').textContent = near ? (this.isTouch ? `🐾 ${near.name}` : this.t.petHint(near.name)) : '';
 

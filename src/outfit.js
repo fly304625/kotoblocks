@@ -5,7 +5,7 @@ export const SKINS = ['#f7d5b8', '#f3c9a3', '#eab894', '#cf956c', '#9a6644', '#6
 export const HAIRS = ['#151515', '#2b1d14', '#5a3a22', '#a0522d', '#d2a96a', '#e9dcc0', '#8a8a8a', '#c0392b', '#3a86ff', '#f15bb5'];
 export const COLORS = ['#e84a5f', '#ff7f50', '#ffbe0b', '#90be6d', '#06d6a0', '#2ec4b6', '#3a86ff', '#33415c', '#8338ec', '#f15bb5', '#ffffff', '#8d99ae', '#5c4033', '#2d2d2d'];
 export const HAIR_STYLES = ['short', 'long', 'spiky', 'none'];
-export const HATS = ['none', 'cap', 'beanie', 'cat', 'crown'];
+export const HATS = ['none', 'cap', 'beanie', 'cat', 'crown', 'festive'];
 export const PATTERNS = ['plain', 'stripes', 'star', 'heart'];
 
 const HEX = /^#[0-9a-f]{6}$/i;
