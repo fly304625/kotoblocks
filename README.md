@@ -26,6 +26,10 @@ Works on computers (keyboard and mouse) and on phones and tablets (touch control
 
 Each location is 192×192 blocks and is saved separately on your device.
 
+### Home
+Every location has a cosy home near the start: beds, a table with chairs, a sofa, a bookshelf, a rug and soft beds for the cats and Tuzik.
+Walk up to a bed and press **F** (or tap **Go to sleep**): the night passes, the Glooms run away, and from then on you wake up at home.
+
 ### Install
 Press **📲 Install the game** in the menu to put the game on your home screen like an app. It then opens full screen and also works without internet (playing with friends needs internet).
 On Android, open the link in Chrome first (not inside a messenger). On iPhone or iPad, use Safari: Share → Add to Home Screen.
@@ -107,6 +111,10 @@ not affiliated with any other game or company.
 - **Сніжна долина:** ялинки, замерзле озеро, гори довкола й сніговик.
 
 Кожна локація має розмір 192×192 блоки й зберігається окремо на твоєму пристрої.
+
+### Дім
+У кожній локації біля старту стоїть затишний дім: ліжка, стіл зі стільцями, диван, книжкова полиця, килим і лежанки для котиків і Тузіка.
+Підійди до ліжка й натисни **F** (або торкнись **Лягти спати**): ніч минає, Темнюки розбігаються, і відтепер ти прокидаєшся вдома.
 
 ### Встановлення
 Кнопка **📲 Встановити гру** в меню додає гру на головний екран, як застосунок. Тоді вона відкривається на весь екран і працює навіть без інтернету (для гри з друзями інтернет потрібен).

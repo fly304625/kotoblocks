@@ -11,12 +11,13 @@ import { Gloom } from './glooms.js';
 import { Audio } from './audio.js';
 import { GameMap } from './map.js';
 import { Wardrobe } from './wardrobe.js';
+import { Home } from './home.js';
 import { randomOutfit, cleanOutfit } from './outfit.js';
 import { buildFigure } from './people.js';
 import { Rides, PLANE } from './rides.js';
 import { STRINGS } from './i18n.js';
 
-const saveKey = (loc) => `kotoblocks.save.${loc}.${loc === "city" ? "v3" : "v2"}`;
+const saveKey = (loc) => `kotoblocks.save.${loc}.${loc === "city" ? "v4" : "v3"}`; // bumped when the world generator changes
 const SETTINGS_KEY = 'kotoblocks.settings.v1';
 const DAY_LENGTH = 480; // seconds for a full day + night
 const MAX_HP = 10;
@@ -107,6 +108,8 @@ class Game {
     this.world = new World(seed, guest ? guest.edits : sv ? sv.edits : [], loc);
     this.world.buildAll(this.scene, this.materials);
     this.spawn = this.world.findSpawn();
+    this.home = this.world.homeInfo ? new Home(this.scene, this.world.homeInfo) : null;
+    if (sv && Array.isArray(sv.bed) && sv.bed.every(Number.isFinite)) this.spawn = new THREE.Vector3(...sv.bed);
     this.traffic = loc === 'city' ? new Traffic(this.scene, this.world, seed) : null;
     this.crowd = loc === 'city' ? new Crowd(this.scene, this.world, seed) : null;
     this.makeOutskirts(loc);
@@ -118,6 +121,7 @@ class Game {
       hp: sv ? sv.player.hp : MAX_HP, onGround: false, dead: false, hurtTimer: 0, regen: 0, minVy: 0,
     };
     this.inventory = sv ? sv.inventory || {} : {};
+    this.bedSet = !!(sv && sv.bed);
     this.time = guest ? guest.time : sv ? sv.time : 0.02;
     this.stars = sv ? sv.stars || 0 : 0;
     this.wasNight = this.isNight();
@@ -144,6 +148,7 @@ class Game {
     this.traffic?.dispose();
     if (this.riding) this.exitRide(true);
     this.rides?.dispose();
+    this.home?.dispose(); this.home = null;
     if (this.me) { this.scene.remove(this.me.g); this.me = null; }
     this.crowd?.dispose();
     this.scene.remove(this.outskirts);
@@ -157,7 +162,7 @@ class Game {
     const save = this.saves[loc] = {
       kind: loc, seed: this.world.seed, mode: this.mode, edits: [...this.world.edits],
       player: { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, pitch: p.pitch, hp: p.hp },
-      inventory: this.inventory, time: this.time, stars: this.stars,
+      inventory: this.inventory, time: this.time, stars: this.stars, bed: this.bedSet ? this.spawn.toArray() : undefined,
     };
     try { localStorage.setItem(saveKey(loc), JSON.stringify(save)); } catch (e) { console.warn('save failed', e); }
   }
@@ -660,6 +665,30 @@ class Game {
     return best;
   }
 
+  // ---------------- sleeping in the home ----------------
+  sleep() {
+    if (this.sleeping) return;
+    this.sleeping = true;
+    const fade = $('sleepFade');
+    fade.classList.add('on');
+    const night = this.isNight();
+    setTimeout(() => {
+      if (!this.world) { this.sleeping = false; fade.classList.remove('on'); return; }
+      const p = this.player;
+      if (night && !this.guest) { this.time = 0.02; this.wasNight = false; for (const g of this.glooms) g.leaving = true; }
+      p.hp = MAX_HP; p.dead = false;
+      this.spawn = this.home.wake.clone(); this.bedSet = true;
+      p.pos.copy(this.home.wake); p.vel.set(0, 0, 0); p.yaw = Math.PI; p.pitch = -0.15;
+      // the pets were sleeping in their beds too
+      this.cats.forEach((c, i) => { const s = this.home.petSpots[Math.min(i, this.home.petSpots.length - 1)]; c.pos.set(s.x, c.kind === 'parrot' ? s.y + 1.5 : s.y - 0.1, s.z); if (c.vel) c.vel.set(0, 0, 0); });
+      this.writeSave();
+      this.updateHUD();
+      this.toast(night && !this.guest ? this.t.sleptNight : this.t.sleptDay, 5);
+      fade.classList.remove('on');
+      setTimeout(() => { this.sleeping = false; }, 1200);
+    }, 1400);
+  }
+
   // ---------------- the hero seen from behind ----------------
   buildMe() {
     if (this.me) this.scene.remove(this.me.g);
@@ -709,7 +738,7 @@ class Game {
     if (!this.playing || !this.rides) return;
     if (this.riding) { this.exitRide(); return; }
     const r = this.rides.nearest(this.player.pos, 2.2);
-    if (!r) return;
+    if (!r) { if (this.home && this.home.nearBed(this.player.pos)) this.sleep(); return; }
     this.riding = r; r.driver = true;
     this.player.riding = true;
     this.player.vel.set(0, 0, 0);
@@ -772,6 +801,7 @@ class Game {
     else if (this.rides && !this.player.dead) {
       const r = this.rides.nearest(this.player.pos, 2.2);
       if (r) label = r.kind === 'plane' ? this.t.ridePlane : this.t.rideCar;
+      else if (this.home && !this.sleeping && this.home.nearBed(this.player.pos)) label = this.t.sleep;
     }
     if (label && !this.isTouch) label += ' (F)';
     if (btn.textContent !== label) btn.textContent = label;

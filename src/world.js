@@ -16,6 +16,7 @@ export const ROADS = [2, 32, 62, 92, 122, 152, 182]; // road strips, 5 wide
 export const ROAD_W = 5;
 export const LOTS = [7, 37, 67, 97, 127, 157]; // city blocks, 25 wide (2-tile sidewalk ring)
 export const LOT_W = 25;
+export const HOME_W = 15, HOME_D = 11;
 const roadAt = (v) => { for (const r of ROADS) if (v >= r && v < r + ROAD_W) return r; return -1; };
 const lotAt = (v) => { for (let i = 0; i < LOTS.length; i++) if (v >= LOTS[i] && v < LOTS[i] + LOT_W) return i; return -1; };
 
@@ -152,6 +153,67 @@ export class World {
       }
     }
     if (snow) this.snowman(SIZE / 2 + 4, SIZE / 2 - 3);
+    // a cosy home near the start, on the flattest dry spot close to the middle
+    const site = this.homeSite();
+    if (site) {
+      this.home(site.x, site.z, site.y, snow);
+      this.spawnOverride = { x: site.x + HOME_W + 2.5, y: site.y + 1, z: site.z + 5.5, yaw: Math.PI / 2 };
+    }
+  }
+
+  homeSite() {
+    const c = SIZE / 2;
+    for (let r = 0; r < 60; r += 2) for (let a = 0; a < 24; a++) {
+      const x = Math.floor(c + Math.cos(a / 24 * Math.PI * 2) * r) - 8, z = Math.floor(c + Math.sin(a / 24 * Math.PI * 2) * r) - 6;
+      let lo = 99, hi = 0, ok = true;
+      for (let dx = -1; dx <= HOME_W + 4 && ok; dx++) for (let dz = -1; dz <= HOME_D && ok; dz++) {
+        const h = this.heightAt(x + dx, z + dz);
+        if (h <= SEA + 1) ok = false;
+        lo = Math.min(lo, h); hi = Math.max(hi, h);
+      }
+      if (ok && hi - lo <= 3) return { x, z, y: Math.round((lo + hi) / 2) };
+    }
+    return null;
+  }
+
+  // The home: a hollow house, 15 x 11, door on the east (+x) side. Furniture meshes come from home.js.
+  // y0 is the floor level; the house stands on a levelled pad.
+  home(x0, z0, y0, snow) {
+    const S = (x, y, z, b) => this.S2(x, y, z, b);
+    const W = HOME_W, D = HOME_D, H = 5;
+    const ground = this.loc === 'city' ? B.SIDEWALK : snow ? B.SNOW : B.GRASS;
+    // level the pad (with a margin and a path in front of the door)
+    for (let x = x0 - 1; x <= x0 + W + 3; x++) for (let z = z0 - 1; z <= z0 + D; z++) {
+      for (let y = y0 + 1; y < HEIGHT; y++) S(x, y, z, B.AIR);
+      for (let y = Math.max(1, y0 - 4); y < y0; y++) if (!isSolid(this.get(x, y, z))) S(x, y, z, B.DIRT);
+      S(x, y0, z, ground);
+    }
+    for (let x = x0 + W; x <= x0 + W + 3; x++) for (const z of [z0 + 4, z0 + 5, z0 + 6]) S(x, y0, z, B.SIDEWALK);
+    const wall = this.loc === 'snow' ? B.LOG : this.loc === 'island' ? B.PLANKS : B.BRICK;
+    for (let x = x0; x < x0 + W; x++) for (let z = z0; z < z0 + D; z++) {
+      S(x, y0, z, B.PLANKS);
+      const ex = x === x0 || x === x0 + W - 1, ez = z === z0 || z === z0 + D - 1;
+      if (!ex && !ez) continue;
+      for (let lv = 1; lv <= H; lv++) {
+        let b = ex && ez ? B.LOG : wall;
+        const along = ex ? z - z0 : x - x0;
+        if ((lv === 2 || lv === 3) && !(ex && ez)) {
+          if (ez && (along === 3 || along === 4 || along === 10 || along === 11)) b = B.GLASS;
+          if (x === x0 && (along === 4 || along === 6)) b = B.GLASS;
+        }
+        S(x, y0 + lv, z, b);
+      }
+    }
+    // door (2 wide, 2 high) on the east wall, and a little lamp over it
+    for (const z of [z0 + 4, z0 + 5, z0 + 6]) for (let lv = 1; lv <= 2; lv++) if (z !== z0 + 6) S(x0 + W - 1, y0 + lv, z, B.AIR);
+    S(x0 + W, y0 + 4, z0 + 6, B.LAMP);
+    // roof: a stepped pyramid with a glowing lamp in the ceiling
+    const roof = this.loc === 'snow' ? B.SNOW : B.ROOF;
+    for (let k = 0; k * 2 < D + 2; k++)
+      for (let x = x0 - 1 + k; x <= x0 + W - k; x++) for (let z = z0 - 1 + k; z <= z0 + D - k; z++) S(x, y0 + H + 1 + k, z, k === 0 ? B.PLANKS : roof);
+    S(x0 + 7, y0 + H, z0 + 5, B.LAMP);
+    S(x0 + 3, y0 + H, z0 + 5, B.LAMP);
+    this.homeInfo = { x0, z0, y0 };
   }
 
   pine(x, h, z) {
@@ -223,12 +285,14 @@ export class World {
         const r = rand();
         if (li === 2 && lj === 2) kind = 'square';
         else if (li === 2 && lj === 1) kind = 'airfield';
+        else if (li === 1 && lj === 2) kind = 'home';
         else if (ring < 1) kind = 'tower';
         else if (ring < 2) kind = r < 0.55 ? 'tower' : r < 0.94 ? 'quads' : 'park';
         else kind = r < 0.2 ? 'tower' : r < 0.92 ? 'quads' : 'park';
         this.lotKinds[li][lj] = kind;
         if (kind === 'square') this.square(ix, iz);
         else if (kind === 'airfield') this.airfield(ix, iz);
+        else if (kind === 'home') { this.plaza(ix, iz, 21, 21); this.home(ix + 2, iz + 5, G, false); for (const [tx, tz] of [[ix + 2, iz + 1], [ix + 9, iz + 1], [ix + 2, iz + 19], [ix + 9, iz + 19]]) { this.S(tx, G, tz, B.GRASS); this.tree(tx, tz); } }
         else if (kind === 'park') this.park(ix, iz, false);
         else if (kind === 'tower') {
           this.plaza(ix, iz, 21, 21);
@@ -464,6 +528,7 @@ export class World {
     // city: on the central square, looking down the main street at the skyscrapers
     if (this.loc === 'city') return new THREE.Vector3(LOTS[2] + 18.5, G + 1, LOTS[2] + 10.5);
     this.spawnYaw = 0;
+    if (this.spawnOverride) { const o = this.spawnOverride; this.spawnYaw = o.yaw; return new THREE.Vector3(o.x, o.y, o.z); }
     const c = SIZE / 2;
     for (let r = 0; r < SIZE / 2; r++) {
       for (let a = 0; a < 16; a++) {

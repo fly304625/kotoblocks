@@ -121,6 +121,12 @@ export class GameMap {
     ctx.save(); ctx.scale(sc, sc);
     for (const m of this.markers()) this.dot(ctx, m, 1 / sc, true);
     ctx.restore();
+    const hi = this.world.homeInfo;
+    if (hi) {
+      const hx = (hi.x0 + 7.5) * sc, hz = (hi.z0 + 5.5) * sc;
+      ctx.font = `900 ${S * 0.04}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🏠', hx, hz); ctx.textBaseline = 'alphabetic';
+    }
     if (this.world.loc === 'city') { // street names would be too much; mark the central square instead
       const c = (LOTS[2] + LOT_W / 2) * sc;
       ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = `900 ${S * 0.03}px sans-serif`; ctx.textAlign = 'center';

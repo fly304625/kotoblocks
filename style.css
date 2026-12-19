@@ -215,3 +215,7 @@ body.riding #btnView { display: none; }
 .install.hidden { display: none; }
 .steps { text-align: left; font-size: 18px; line-height: 1.5; padding-left: 28px; list-style: decimal; }
 .steps li { display: list-item; }
+
+/* sleeping */
+#sleepFade { position: fixed; inset: 0; background: #0e1430; opacity: 0; pointer-events: none; transition: opacity 1.2s; z-index: 6; }
+#sleepFade.on { opacity: 1; }

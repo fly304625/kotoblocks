@@ -14,7 +14,7 @@ export const STRINGS = {
     ctl: [
       ['W A S D', 'ходити'], ['Пробіл', 'стрибнути / плисти'], ['Shift', 'бігти'],
       ['Ліва кнопка', 'ламати блок / відганяти Темнюка'], ['Права кнопка', 'поставити блок'],
-      ['1–9, 0, коліщатко', 'вибрати блок'], ['E', 'погладити котика, Тузіка чи Коко'], ['M', 'велика карта'], ['F', 'сісти в машину або літак / вийти'], ['V', 'подивитися на себе збоку'], ['Esc', 'пауза'],
+      ['1–9, 0, коліщатко', 'вибрати блок'], ['E', 'погладити котика, Тузіка чи Коко'], ['M', 'велика карта'], ['F', 'сісти в машину або літак / вийти, лягти спати'], ['V', 'подивитися на себе збоку'], ['Esc', 'пауза'],
     ],
     ctlTouch: [
       ['Джойстик зліва', 'ходити (до краю = бігти)'], ['Тягни пальцем по екрану', 'озиратися'],
@@ -78,6 +78,7 @@ export const STRINGS = {
     iosOk: 'Зрозуміло',
     androidTitle: 'Як встановити на Android',
     androidSteps: ['Якщо гра відкрилася у Вайбері чи іншому месенджері, торкнись ⋮ і вибери «Відкрити в браузері» (Chrome).', 'У Chrome торкнись ⋮ угорі праворуч.', 'Вибери «Встановити застосунок» або «Додати на головний екран».', 'Іконка «Котоблоки» з\'явиться на екрані.'],
+    sleep: '🛏 Лягти спати', sleptNight: 'Доброго ранку! Ніч минула, Темнюки розбіглися. Тепер ти прокидатимешся вдома.', sleptDay: 'Ти трохи подрімав. Тепер ти прокидатимешся вдома.',
     hero: '👕 Мій герой', wardTitle: 'Мій герой', wardSkin: 'Шкіра', wardHair: 'Зачіска й волосся', wardHat: 'Шапка', wardShirt: 'Футболка', wardPants: 'Штани', wardShoes: 'Взуття',
     hairStyles: { short: 'Коротка', long: 'Довга', spiky: 'Їжачок', none: 'Без волосся' },
     hats: { none: 'Без шапки', cap: 'Кепка', beanie: 'Шапка', cat: 'Котячі вушка', crown: 'Корона' },
@@ -106,7 +107,7 @@ export const STRINGS = {
     ctl: [
       ['W A S D', 'walk'], ['Space', 'jump / swim'], ['Shift', 'run'],
       ['Left click', 'break a block / shoo a Gloom'], ['Right click', 'place a block'],
-      ['1–9, 0, wheel', 'choose a block'], ['E', 'pet a cat, Tuzik or Koko'], ['M', 'big map'], ['F', 'get in a car or the plane / get out'], ['V', 'see yourself from behind'], ['Esc', 'pause'],
+      ['1–9, 0, wheel', 'choose a block'], ['E', 'pet a cat, Tuzik or Koko'], ['M', 'big map'], ['F', 'get in a car or the plane / get out, go to sleep'], ['V', 'see yourself from behind'], ['Esc', 'pause'],
     ],
     ctlTouch: [
       ['Left joystick', 'walk (push to the edge to run)'], ['Drag on the screen', 'look around'],
@@ -170,6 +171,7 @@ export const STRINGS = {
     iosOk: 'Got it',
     androidTitle: 'How to install on Android',
     androidSteps: ['If the game opened inside Viber or another messenger, tap ⋮ and choose “Open in browser” (Chrome).', 'In Chrome, tap ⋮ at the top right.', 'Choose “Install app” or “Add to Home screen”.', 'The Kotoblocks icon appears on your screen.'],
+    sleep: '🛏 Go to sleep', sleptNight: 'Good morning! The night is over and the Glooms ran away. You will now wake up at home.', sleptDay: 'You had a little nap. You will now wake up at home.',
     hero: '👕 My hero', wardTitle: 'My hero', wardSkin: 'Skin', wardHair: 'Hair', wardHat: 'Hat', wardShirt: 'T-shirt', wardPants: 'Trousers', wardShoes: 'Shoes',
     hairStyles: { short: 'Short', long: 'Long', spiky: 'Spiky', none: 'No hair' },
     hats: { none: 'No hat', cap: 'Cap', beanie: 'Beanie', cat: 'Cat ears', crown: 'Crown' },
