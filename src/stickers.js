@@ -5,7 +5,7 @@ export const STICKERS = [
   ['car', '🚗'], ['plane', '✈️'], ['feed', '🍲'], ['fetch', '🎾'],
   ['pet', '🐾'], ['allPets', '💞'], ['sleep', '🌙'], ['door', '🚪'],
   ['trampoline', '🤸'], ['hero', '👕'], ['friend', '🤝'], ['builder', '🧱'],
-  ['explorer', '🗺️'], ['gloom', '⚡'], ['stars50', '⭐'], ['npcFriend', '🤗'], ['playGame', '🏃'], ['firstJob', '💼'], ['diploma', '🎓'], ['shopper', '🛍️'], ['homeOwner', '🏡'], ['shelter', '🐶'], ['farmer', '🥕'], ['market', '🧺'], ['cafe', '☕'],
+  ['explorer', '🗺️'], ['gloom', '⚡'], ['stars50', '⭐'], ['npcFriend', '🤗'], ['playGame', '🏃'], ['firstJob', '💼'], ['diploma', '🎓'], ['shopper', '🛍️'], ['homeOwner', '🏡'], ['shelter', '🐶'], ['farmer', '🥕'], ['market', '🧺'], ['cafe', '☕'], ['fair', '🎪'], ['champion', '🏅'],
 ];
 const IDS = new Set(STICKERS.map(([id]) => id));
 const $ = (id) => document.getElementById(id);

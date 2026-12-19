@@ -8,6 +8,7 @@ import { DECOR } from './decor.js';
 import { Shelter } from './shelter.js';
 import { Farm, CROPS, EGG_PRICE } from './farm.js';
 import { Cafe, CAFE_PRICE } from './cafe.js';
+import { Fair } from './fair.js';
 const HOUSE_PRICE = 150;
 
 export const FURNITURE = { tv: 30, aquarium: 40, piano: 50, catTree: 25, lamp: 15, pictures: 10 };
@@ -66,6 +67,7 @@ export class Life {
   }
   store() { try { localStorage.setItem(KEY, JSON.stringify({ coins: this.coins, diplomas: [...this.diplomas], extra: this.extra })); } catch (e) { /* storage blocked */ } }
 
+  newDay() { this.extra.day = (this.extra.day || 0) + 1; this.store(); this.fair?.newDay(); }
   pay(n) {
     const g = this.game;
     this.coins += n;
@@ -103,21 +105,30 @@ export class Life {
     this.board = grp;
     this.boardPos = new THREE.Vector3(spot[0], spot[1], spot[2]);
     this.houseSign();
-    this.reserved = [];
+    this.reserved = w.loc === 'city' ? [{ x: LOTS[2] + 12.5, z: LOTS[2] + 12.5, r: 10 }] : []; // the central square is kept for the festival
     this.shelter = new Shelter(g);
-    const c = (w.loc === 'city' && this.flatArea(7, 14, new THREE.Vector3(LOTS[2] + 12.5, G + 1, LOTS[1] + 12.5))) || this.flatArea(7, w.loc === 'city' ? 90 : 60);
+    const c = this.spotFor('shelter', 7, w.loc === 'city' ? 90 : 60, w.loc === 'city' ? new THREE.Vector3(LOTS[2] + 12.5, G + 1, LOTS[1] + 12.5) : null);
     if (c) { this.shelter.setup(new THREE.Vector3(c[0], c[1], c[2])); this.reserved.push({ x: c[0], z: c[2], r: 4.5 }); }
     this.farm = new Farm(g, w.loc);
-    const f = this.flatArea(9, w.loc === 'city' ? 90 : 60);
+    const f = this.spotFor('farm', 9, w.loc === 'city' ? 90 : 60);
     if (f) { this.farm.setup(new THREE.Vector3(f[0], f[1], f[2] - 0.6)); this.reserved.push({ x: f[0], z: f[2], r: 5.5 }); }
     this.cafe = new Cafe(g);
-    const cf = this.flatArea(5, w.loc === 'city' ? 90 : 60);
+    const cf = this.spotFor('cafe', 5, w.loc === 'city' ? 90 : 60);
     if (cf) { this.cafe.setup(new THREE.Vector3(cf[0], cf[1], cf[2] - 1)); this.reserved.push({ x: cf[0], z: cf[2], r: 3.5 }); }
+    this.fair = new Fair(g);
+    if (w.loc === 'city') this.fair.setup(new THREE.Vector3(LOTS[2] + 12.5, G + 1, LOTS[2] + 12.5), true); // around the fountain
+    else {
+      const fa = this.spotFor('fair', 11, 60, null, 6) || this.spotFor('fair', 9, 90, null, 6) || this.spotFor('fair', 7, 90, null, 6);
+      if (fa) { this.fair.setup(new THREE.Vector3(fa[0], fa[1], fa[2])); this.reserved.push({ x: fa[0], z: fa[2], r: 7 }); }
+    }
   }
-  relabel() { if (this.signMat) { this.signMat.map.dispose(); this.signMat.map = boardTexture(this.game.t); } if (this.game.world) this.houseSign(); this.shelter?.relabel(); this.farm?.relabel(); this.cafe?.relabel(); }
+  relabel() { if (this.signMat) { this.signMat.map.dispose(); this.signMat.map = boardTexture(this.game.t); } if (this.game.world) this.houseSign(); this.shelter?.relabel(); this.farm?.relabel(); this.cafe?.relabel(); this.fair?.relabel(); }
   // a flat open square of `n` blocks near the board, for things made of models (not blocks)
-  flatArea(n, R, from) {
+  flatArea(n, R, from, clear) {
     const w = this.game.world, base = from || this.boardPos, h = (n - 1) / 2;
+    const CLR = new Set(w.loc === 'city' ? [B.LEAVES, B.LOG, B.PLANKS, B.CANDY, B.SUN] : [B.LEAVES, B.LOG]);
+    const free = (b) => b === B.AIR || (clear && CLR.has(b));
+    const ground = (x, z, from) => { let yy = Math.floor(from); while (yy > 1 && free(w.get(x, yy - 1, z))) yy--; return yy; }; // trees do not count as ground
     const rides = this.game.rides ? this.game.rides.list : [];
     const ROADISH = new Set([B.ASPHALT, B.LINE_X, B.LINE_Z, B.ZEBRA_X, B.ZEBRA_Z, B.WATER]);
     const house = this.houseAt(w.loc), hi = w.homeInfo;
@@ -125,7 +136,9 @@ export class Life {
     for (let dx = -R; dx <= R; dx += 2) for (let dz = -R; dz <= R; dz += 2) { const d = Math.hypot(dx, dz); if (d >= 4 && d <= R) spots.push([d, dx, dz]); }
     spots.sort((a, b) => a[0] - b[0]);
     for (const [, dx, dz] of spots) {
-      const cx = Math.floor(base.x + dx), cz = Math.floor(base.z + dz), y = w.groundNear(cx, base.y + 2, cz);
+      const cx = Math.floor(base.x + dx), cz = Math.floor(base.z + dz);
+      let y = w.groundNear(cx, base.y + 2, cz);
+      if (clear) y = w.loc === 'city' ? Math.round(base.y) : ground(cx, cz, base.y + 5);
       if (Math.abs(y - base.y) > 3) continue;
       if (Math.abs(cx - this.boardPos.x) < h + 2 && Math.abs(cz - this.boardPos.z) < h + 2) continue;
       if (rides.some((r) => Math.hypot(r.pos.x - cx, r.pos.z - cz) < h + 6)) continue;
@@ -134,6 +147,11 @@ export class Life {
       if (hi && cx + h > hi.x0 - 2 && cx - h < hi.x0 + 21 && cz + h > hi.z0 - 2 && cz - h < hi.z0 + 12) continue;
       let ok = true;
       for (let x = -h - 1; x <= h + 1 && ok; x++) for (let z = -h - 1; z <= h + 1 && ok; z++) {
+        if (clear) { // the ground must be level (trees, and in the city benches and flowers, can be cleared)
+          const gy = ground(cx + x, cz + z, y + 3);
+          if (gy > y || gy < y - (w.loc === 'city' ? 0 : 2) || ROADISH.has(w.get(cx + x, gy - 1, cz + z))) ok = false;
+          continue;
+        }
         const gy = w.groundNear(cx + x, y + 1, cz + z);
         if (gy > y || gy < y - (w.loc === 'city' ? 0 : 1) || ROADISH.has(w.get(cx + x, gy - 1, cz + z))) ok = false;
         else if (w.get(cx + x, y, cz + z) !== B.AIR || w.get(cx + x, y + 1, cz + z) !== B.AIR) ok = false;
@@ -141,6 +159,30 @@ export class Life {
       if (ok) return [cx + 0.5, y, cz + 0.5];
     }
     return null;
+  }
+
+  // a place for something made of models: found once per world and remembered, so it never wanders off.
+  // If no open spot is near, trees (and in the city benches and flower beds) are cleared to make room.
+  spotFor(key, n, R, from, trim = 0) {
+    const g = this.game, w = g.world;
+    const all = this.extra.spots && typeof this.extra.spots === 'object' ? this.extra.spots : {};
+    const saved = all[w.loc] && all[w.loc][key];
+    if (Array.isArray(saved) && saved.length === 3 && saved.every(Number.isFinite)) return saved;
+    let at = this.flatArea(n, R, from), cleared = false;
+    if (!at) { at = this.flatArea(n, R, from, true) || this.flatArea(n, R * 1.6, from, true); cleared = !!at; }
+    if (!at || g.guest) return at;
+    this.extra.spots = { ...all, [w.loc]: { ...(all[w.loc] || {}), [key]: at } };
+    this.store();
+    const r = Math.max(trim, cleared ? (n + 1) / 2 : 0);
+    if (r) {
+      const [cx, cy, cz] = at.map(Math.floor), CLR = w.loc === 'city' ? [B.LEAVES, B.LOG, B.PLANKS, B.CANDY, B.SUN] : [B.LEAVES, B.LOG];
+      for (let x = -r; x <= r; x++) for (let z = -r; z <= r; z++) for (let y = 0; y < 10; y++) { const b = w.get(cx + x, cy + y, cz + z); if (CLR.includes(b)) g.setBlock(cx + x, cy + y, cz + z, B.AIR); }
+    }
+    if (cleared && w.loc !== 'city') { // fill little dips so the ground is level
+      const [cx, cy, cz] = at.map(Math.floor), h = Math.ceil((n + 1) / 2);
+      for (let x = -h; x <= h; x++) for (let z = -h; z <= h; z++) for (let y = cy - 3; y < cy; y++) if (w.get(cx + x, y, cz + z) === B.AIR) g.setBlock(cx + x, y, cz + z, y === cy - 1 ? B.GRASS : B.DIRT);
+    }
+    return at;
   }
 
   freeSpot(x, z, y) {
@@ -161,6 +203,7 @@ export class Life {
     this.shelter?.dispose(); this.shelter = null;
     this.farm?.dispose(); this.farm = null;
     this.cafe?.dispose(); this.cafe = null;
+    this.fair?.dispose(); this.fair = null;
   }
 
   action() {
@@ -170,7 +213,7 @@ export class Life {
     if (j && j.id === 'mail') {
       for (const r of j.targets) if (!r.done && Math.hypot(r.p.pos.x - p.x, r.p.pos.z - p.z) < 2.3) return [t.mailGive(g.friends.name(r.p)), () => this.deliver(r)];
     }
-    const sh = (this.shelter && this.shelter.action()) || (this.farm && this.farm.action()) || (this.cafe && this.cafe.action()); if (sh) return sh;
+    const sh = (this.shelter && this.shelter.action()) || (this.farm && this.farm.action()) || (this.cafe && this.cafe.action()) || (this.fair && this.fair.action()); if (sh) return sh;
     if (this.treats > 0 && !g.riding) { const c = g.nearestCat(2.2); if (c) return [t.treatGive(c.name), () => this.giveTreat(c)]; }
     if (this.boardPos && !g.riding && Math.hypot(this.boardPos.x - p.x, this.boardPos.z - p.z) < 2.6) return [t.boardOpen, () => this.openBoard()];
     return null;
@@ -217,7 +260,7 @@ export class Life {
     opts.push([t.shopOpen, () => this.openShop(), 'shop']);
     opts.push([t.marketOpen, () => this.openMarket(), 'shop']);
     opts.push([t.close, () => this.closeUI(), 'bye']);
-    this.ui(t.boardTitle, t.coinsHave(this.coins), opts);
+    this.ui(t.boardTitle, t.coinsHave(this.coins) + ' ' + (this.fair && this.fair.grp ? (this.fair.on ? t.fairBoardOn : t.fairBoardOff) : ''), opts);
   }
 
   openSchool() {
@@ -517,6 +560,7 @@ export class Life {
     this.shelter?.update(dt);
     this.farm?.update(dt);
     this.cafe?.update(dt);
+    this.fair?.update(dt);
     const j = this.job, g = this.game;
     if (!j) return;
     const t = g.t;
@@ -548,7 +592,7 @@ export class Life {
 
   status() {
     const j = this.job, t = this.game.t;
-    if (!j) return '';
+    if (!j) return (this.fair && this.fair.hud()) || '';
     if (j.id === 'mail') return `📩 ${j.targets.filter((r) => r.done).length}/${j.targets.length} · ${Math.ceil(j.left)} ${t.sec}`;
     if (j.id === 'bus') return `🚌 ${j.next}/${j.stops.length} · ${Math.ceil(j.left)} ${t.sec}`;
     if (j.id === 'builder') return `🏗️ ${j.done || 0}/${j.cells.length}`;
@@ -564,6 +608,7 @@ export class Life {
     if (this.shelter) out.push(...this.shelter.markers());
     if (this.farm) out.push(...this.farm.markers());
     if (this.cafe) out.push(...this.cafe.markers());
+    if (this.fair) out.push(...this.fair.markers());
     const h = this.game.world && this.houseAt(this.game.world.loc); if (h) out.push({ x: h[0] + 3.5, z: h[2] + 3, kind: 'goal', icon: '🏡' });
     return out;
   }

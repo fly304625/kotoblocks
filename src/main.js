@@ -864,7 +864,7 @@ class Game {
     setTimeout(() => {
       if (!this.world) { this.sleeping = false; fade.classList.remove('on'); return; }
       const p = this.player;
-      if (night && !this.guest) { this.time = 0.02; this.wasNight = false; for (const g of this.glooms) g.leaving = true; }
+      if (night && !this.guest) { this.time = 0.02; this.wasNight = false; for (const g of this.glooms) g.leaving = true; this.life.newDay(); }
       p.hp = MAX_HP; p.dead = false;
       this.spawn = this.home.wake.clone(); this.bedSet = true; this.stickers.add('sleep');
       p.pos.copy(this.home.wake); p.vel.set(0, 0, 0); p.yaw = Math.PI; p.pitch = -0.15;
@@ -1124,7 +1124,7 @@ class Game {
     if (night !== this.wasNight) {
       this.wasNight = night;
       if (this.mode === 'adventure') this.toast(night ? this.t.night : this.t.day, 4);
-      if (!night) for (const g of this.glooms) g.leaving = true;
+      if (!night) { for (const g of this.glooms) g.leaving = true; if (!this.guest) this.life.newDay(); }
       this.updateHUD();
     }
 

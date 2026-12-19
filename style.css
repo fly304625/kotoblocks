@@ -296,6 +296,10 @@ body.touch .talkopts kbd { display: none; }
 .lifecard .diploma { font-size: 64px; text-align: center; }
 @media (max-height: 480px) { .lifecard h2 { font-size: 18px; } .lifecard .order .who { font-size: 34px; } .lifecard .question, .lifecard .order .ask { font-size: 16px; } }
 .lifecard button.shop { background: #ffe0ef; }
+.lifecard .tossbar { position: relative; height: 34px; background: #ffe7ec; border-radius: 17px; margin: 4px 0 12px; overflow: hidden; }
+.lifecard .tossbar .zone { position: absolute; top: 0; bottom: 0; background: #7be08f; }
+.lifecard .tossbar .mark { position: absolute; top: 3px; width: 3%; height: 28px; background: #e84a5f; border-radius: 6px; }
+.lifecard .dancemove { font-size: 54px; text-align: center; min-height: 66px; letter-spacing: 6px; }
 
 /* placing furniture */
 #btnDecor { position: absolute; top: 172px; right: 12px; width: 52px; height: 52px; font-size: 22px; pointer-events: auto; border-radius: 16px; background: rgba(255,255,255,.3); border: 3px solid rgba(255,255,255,.6); color: #fff; touch-action: none; }

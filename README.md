@@ -43,7 +43,7 @@ Snow always falls in the snowy mountains. From 1 December to 19 January it snows
 Under the tree there are five presents a day: a fireworks show, a festive hat, stars, a hug from your pets and a bag of magic blocks. Walk up to the tree and press **F** (or tap **Open a present**). New presents appear the next day.
 
 ### Sticker book
-Little achievements turn into stickers: the first treasure, the first flight, feeding the pets, sleeping at home, 100 blocks built and more, 29 in all. Open **Stickers** in the menu or the pause screen to see which ones you have and how to get the rest. They are kept only on this device.
+Little achievements turn into stickers: the first treasure, the first flight, feeding the pets, sleeping at home, 100 blocks built and more, 31 in all. Open **Stickers** in the menu or the pause screen to see which ones you have and how to get the rest. They are kept only on this device.
 
 ### Backup
 Everything is saved on the device by itself. To move your worlds to another phone or keep them safe if the browser data is cleared, open **💾 Backup** in the menu and press **Save to file**.
@@ -69,6 +69,9 @@ The garden (🥕 on the map) has six beds and a hen house. Buy seeds (carrots, t
 
 ### Your cafe
 Buy a cafe in the shop for 80 coins. Open it, and people from the street come, queue up and say what they want. Serve the right dish and get paid, sometimes with a tip. Tea and cocoa are always on the menu; with carrots, tomatoes, strawberries, pumpkins or eggs from your garden you can make juice, salad, shakes, pie or an omelette, which pay more.
+
+### Festivals
+Every other game day there is a festival with a fair: on the central square in the city, on a fairground in the other places (🎪 on the map). People come to dance, and there are four contests: ring toss, a dance contest where you repeat the moves, a harvest show for things from your garden, and a race through yellow rings. Each contest gives a prize once per festival. The fair stall pays more for your harvest, sells candy floss for the pets, and in the evening there are fireworks.
 
 ### Install
 Press **📲 Install the game** in the menu to put the game on your home screen like an app. It then opens full screen and also works without internet (playing with friends needs internet).
@@ -174,7 +177,7 @@ not affiliated with any other game or company.
 Під ялинкою щодня п'ять подарунків: святковий салют, святкова шапка, зірочки, обійми улюбленців і набір чарівних блоків. Підійди до ялинки й натисни **F** (або торкнись **Відкрити подарунок**). Наступного дня з'являються нові.
 
 ### Наліпки
-За маленькі досягнення дають наліпки: перший скарб, перший політ, нагодовані улюбленці, сон удома, 100 поставлених блоків і ще багато, всього 29. Відкрий **Наліпки** в меню або на паузі, щоб побачити зібрані й дізнатися, як отримати інші. Вони зберігаються лише на цьому пристрої.
+За маленькі досягнення дають наліпки: перший скарб, перший політ, нагодовані улюбленці, сон удома, 100 поставлених блоків і ще багато, всього 31. Відкрий **Наліпки** в меню або на паузі, щоб побачити зібрані й дізнатися, як отримати інші. Вони зберігаються лише на цьому пристрої.
 
 ### Резервна копія
 Усе зберігається на пристрої саме. Щоб перенести світи на інший телефон або не втратити їх, якщо очистити дані браузера, відкрий у меню **💾 Резервна копія** і натисни **Зберегти у файл**.
@@ -200,6 +203,9 @@ not affiliated with any other game or company.
 
 ### Своє кафе
 Кафе можна купити в крамниці за 80 монет. Відкрий його, і перехожі прийдуть, стануть у чергу й скажуть, чого хочуть. Подай потрібну страву й отримай гроші, а іноді й чайові. Чай і какао є завжди, а з моркви, помідорів, полуниці, гарбуза чи яєць зі свого городу можна зробити сік, салат, коктейль, пиріг чи омлет, і вони дорожчі.
+
+### Свята
+Через день у грі буває свято з ярмарком: у місті на центральній площі, в інших місцях на ярмарковій галявині (🎪 на карті). Люди приходять потанцювати, а ще є чотири конкурси: кільця, танці (треба повторити рухи), виставка врожаю з твого городу і перегони крізь жовті кільця. За кожен конкурс приз дають раз за свято. На ярмарку врожай купують дорожче, є цукрова вата для улюбленців, а ввечері святковий салют.
 
 ### Встановлення
 Кнопка **📲 Встановити гру** в меню додає гру на головний екран, як застосунок. Тоді вона відкривається на весь екран і працює навіть без інтернету (для гри з друзями інтернет потрібен).
