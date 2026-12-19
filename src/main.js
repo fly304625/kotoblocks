@@ -15,6 +15,7 @@ import { Wardrobe } from './wardrobe.js';
 import { Home } from './home.js';
 import { PetPlay } from './play.js';
 import { Treasures } from './treasure.js';
+import { Stickers } from './stickers.js';
 import { festiveSeason, Snowfall, Gifts } from './festive.js';
 import { randomOutfit, cleanOutfit } from './outfit.js';
 import { buildFigure } from './people.js';
@@ -91,6 +92,7 @@ class Game {
 
     this.map = new GameMap(this);
     this.wardrobe = new Wardrobe(this);
+    this.stickers = new Stickers(this);
     this.specialBlocks = SPECIAL;
     this.actionProviders = [
       () => { const r = this.rides && this.rides.nearest(this.player.pos, 2.2); return r ? [r.kind === 'plane' ? this.t.ridePlane : this.t.rideCar, () => this.enterRide(r)] : null; },
@@ -154,6 +156,7 @@ class Game {
     this.snowfall = loc === 'snow' || season ? new Snowfall(this.scene) : null;
     this.gifts = season && this.world.homeInfo ? new Gifts(this, sv && sv.gifts) : null;
     this.buildMe();
+    this.stickers.visit(loc);
     this.saveTimer = 0;
     this.updateHotbar();
     this.updateHUD();
@@ -438,6 +441,7 @@ class Game {
     $('iosSteps').innerHTML = (this.isIOS ? t.iosSteps : t.androidSteps).map((x) => `<li>${x}</li>`).join('');
     $('iosOk').textContent = t.iosOk;
     $('heroBtn2').textContent = t.hero;
+    $('stickersBtn').textContent = $('stickersBtn2').textContent = t.stickersBtn;
     $('controlsTitle').textContent = t.controls;
     $('controlsList').innerHTML = (this.isTouch ? t.ctlTouch : t.ctl).map(([k, v]) => `<li><kbd>${k}</kbd> ${v}</li>`).join('');
     $('controlsList2').innerHTML = $('controlsList').innerHTML;
@@ -506,6 +510,8 @@ class Game {
       };
       $('iosOk').onclick = () => { $('iosTip').classList.add('hidden'); $('menu').classList.remove('hidden'); };
       $('heroBtn').onclick = () => { $('menu').classList.add('hidden'); this.wardrobe.open(() => $('menu').classList.remove('hidden')); };
+      $('stickersBtn').onclick = () => { $('menu').classList.add('hidden'); this.stickers.open(() => $('menu').classList.remove('hidden')); };
+      $('stickersBtn2').onclick = () => { $('pause').classList.add('hidden'); this.stickers.open(() => $('pause').classList.remove('hidden')); };
       $('heroBtn2').onclick = () => { $('pause').classList.add('hidden'); this.wardrobe.open(() => { $('pause').classList.remove('hidden'); this.buildMe(); this.net.sendHello(); }); };
       $('newBtn').onclick = async () => { if (await this.askConfirm(this.t.confirmNew)) this.play(true); };
       $('resumeBtn').onclick = () => this.resume();
@@ -603,6 +609,7 @@ class Game {
 
   updateHUD() {
     if (!this.player) return;
+    this.stickers.check();
     const hp = Math.max(0, Math.ceil(this.player.hp));
     $('hearts').innerHTML = this.mode === 'adventure' ? Array.from({ length: MAX_HP }, (_, i) => `<span class="${i < hp ? 'full' : ''}">♥</span>`).join('') : '';
     $('clock').textContent = this.isNight() ? '🌙' : '☀️';
@@ -680,6 +687,7 @@ class Game {
     this.setBlock(x, y, z, b);
     this.audio.place();
     this.handBob = 1;
+    this.stickers.placedBlock();
     if (this.mode === 'adventure') { this.inventory[b]--; this.updateHotbar(); }
   }
 
@@ -722,6 +730,7 @@ class Game {
       for (const [a, b, c] of [[0, 1, 0], [0, -1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]) stack.push([x + a, y + b, z + c]);
     }
     this.audio.place();
+    this.stickers.add('door');
   }
 
   launchFirework(x, y, z, share) {
@@ -743,7 +752,7 @@ class Game {
       const p = this.player;
       if (night && !this.guest) { this.time = 0.02; this.wasNight = false; for (const g of this.glooms) g.leaving = true; }
       p.hp = MAX_HP; p.dead = false;
-      this.spawn = this.home.wake.clone(); this.bedSet = true;
+      this.spawn = this.home.wake.clone(); this.bedSet = true; this.stickers.add('sleep');
       p.pos.copy(this.home.wake); p.vel.set(0, 0, 0); p.yaw = Math.PI; p.pitch = -0.15;
       // the pets were sleeping in their beds too
       this.cats.forEach((c, i) => { const s = this.home.petSpots[Math.min(i, this.home.petSpots.length - 1)]; c.pos.set(s.x, c.kind === 'parrot' ? s.y + 1.5 : s.y - 0.1, s.z); if (c.vel) c.vel.set(0, 0, 0); });
@@ -809,6 +818,7 @@ class Game {
 
   enterRide(r) {
     this.riding = r; r.driver = true;
+    this.stickers.add(r.kind === 'plane' ? 'plane' : 'car');
     this.player.riding = true;
     this.player.vel.set(0, 0, 0);
     this.camYaw = r.h; this.camDist = 0;
@@ -886,6 +896,7 @@ class Game {
     const c = this.nearestCat(2.6);
     if (!c) return;
     if (c.pet(this)) {
+      this.stickers.pet(c.index);
       this.player.hp = Math.min(MAX_HP, this.player.hp + 2);
       this.toast(this.t.petted(c.name, c.kind));
       this.updateHUD();
@@ -921,6 +932,7 @@ class Game {
     this.audio.poof();
     setTimeout(() => this.audio.star(), 200);
     this.stars++;
+    this.stickers.add('gloom');
     this.burst(g.pos);
     this.updateHUD();
   }
@@ -1035,7 +1047,7 @@ class Game {
       if (inLift) { p.vel.y = jump ? 6 : -2.2; p.minVy = 0; } // the magic lift: hold jump to go up, let go to float down
       p.minVy = Math.min(p.minVy, p.vel.y);
       const r = moveBox(this.world, p.pos, p.vel, 0.3, 1.75, dt);
-      if (r.onGround && W.get(fx, Math.floor(p.pos.y - 0.05), fz) === B.TRAMPOLINE) { p.vel.y = jump ? 17 : 14; p.minVy = 0; r.onGround = false; this.audio.boing(); }
+      if (r.onGround && W.get(fx, Math.floor(p.pos.y - 0.05), fz) === B.TRAMPOLINE) { p.vel.y = jump ? 17 : 14; p.minVy = 0; r.onGround = false; this.audio.boing(); this.stickers.add('trampoline'); }
       p.onGround = r.onGround;
       if (r.onGround) {
         if (p.minVy < -17 && !water) this.hurtPlayer(Math.floor((-p.minVy - 15) / 3));
@@ -1084,6 +1096,7 @@ class Game {
     this.fireworks?.update(dt);
     this.treasures?.update(dt);
     this.gifts?.update(dt);
+    this.stickers.update(dt);
     this.snowfall?.update(dt, this.camera.position);
     const near = this.nearestCat(2.6);
     $('hint').textContent = near ? (this.isTouch ? `🐾 ${near.name}` : this.t.petHint(near.name)) : '';

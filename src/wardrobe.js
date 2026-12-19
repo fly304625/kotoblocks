@@ -44,6 +44,7 @@ export class Wardrobe {
     this.game.settings.outfit = this.o;
     this.game.saveSettings();
     this.stopPreview();
+    this.game.stickers?.add('hero');
     if (this.onClose) this.onClose();
   }
 

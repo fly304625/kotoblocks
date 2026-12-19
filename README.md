@@ -42,6 +42,9 @@ Walk up to a bed and press **F** (or tap **Go to sleep**): the night passes, the
 Snow always falls in the snowy mountains. From 1 December to 19 January it snows in the city and on the island too, and a New Year tree with blinking lights stands by every home.
 Under the tree there are five presents a day: a fireworks show, a festive hat, stars, a hug from your pets and a bag of magic blocks. Walk up to the tree and press **F** (or tap **Open a present**). New presents appear the next day.
 
+### Sticker book
+Little achievements turn into stickers: the first treasure, the first flight, feeding the pets, sleeping at home, 100 blocks built and more, 19 in all. Open **Stickers** in the menu or the pause screen to see which ones you have and how to get the rest. They are kept only on this device.
+
 ### Install
 Press **📲 Install the game** in the menu to put the game on your home screen like an app. It then opens full screen and also works without internet (playing with friends needs internet).
 On Android, open the link in Chrome first (not inside a messenger). On iPhone or iPad, use Safari: Share → Add to Home Screen.
@@ -139,6 +142,9 @@ not affiliated with any other game or company.
 ### Зимове диво
 У сніжних горах сніг падає завжди. З 1 грудня до 19 січня сніжить і в місті, і на острові, а біля кожного дому стоїть новорічна ялинка з вогниками.
 Під ялинкою щодня п'ять подарунків: святковий салют, святкова шапка, зірочки, обійми улюбленців і набір чарівних блоків. Підійди до ялинки й натисни **F** (або торкнись **Відкрити подарунок**). Наступного дня з'являються нові.
+
+### Наліпки
+За маленькі досягнення дають наліпки: перший скарб, перший політ, нагодовані улюбленці, сон удома, 100 поставлених блоків і ще багато, всього 19. Відкрий **Наліпки** в меню або на паузі, щоб побачити зібрані й дізнатися, як отримати інші. Вони зберігаються лише на цьому пристрої.
 
 ### Встановлення
 Кнопка **📲 Встановити гру** в меню додає гру на головний екран, як застосунок. Тоді вона відкривається на весь екран і працює навіть без інтернету (для гри з друзями інтернет потрібен).

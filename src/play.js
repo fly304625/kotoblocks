@@ -65,6 +65,7 @@ export class PetPlay {
   feed() {
     const g = this.game;
     this.feeding = true;
+    g.stickers?.add('feed');
     for (const b of this.bowls) { b.food.visible = true; b.full = true; }
     g.audio.crunch();
     g.toast(g.t.fed, 4);
@@ -124,6 +125,7 @@ export class PetPlay {
             for (let k = 0; k < 3; k++) setTimeout(() => c2.spawnHeart(), k * 200);
             if (c2.kind === 'dog') g.audio.bark(); else g.audio.meow(c2.index);
             g.toast(g.t.fetched(c2.name), 3);
+            g.stickers?.add('fetch');
           },
         };
       },

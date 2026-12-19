@@ -174,7 +174,7 @@ export class Net {
     const g = this.game;
     switch (d.t) {
       case 'full': if (!this.isHost && !this.welcomed) this.fail('full'); break;
-      case 'hello': { const a = this.avatar(peerId, d.name); a.name = cleanName(d.name); a.setName(a.name); if (d.o) a.setOutfit(cleanOutfit(d.o)); break; }
+      case 'hello': { this.game.stickers?.add('friend'); const a = this.avatar(peerId, d.name); a.name = cleanName(d.name); a.setName(a.name); if (d.o) a.setOutfit(cleanOutfit(d.o)); break; }
       case 'welcome':
         if (this.isHost || this.welcomed) return;
         this.welcomed = true;
