@@ -93,6 +93,10 @@ export function buildFigure(rand, kid, outfit) {
     if (o.hat === 'beanie') { box(head, 0.48, 0.18, 0.44, hc, 0, 0.27, 0); box(head, 0.49, 0.06, 0.45, '#ffffff', 0, 0.19, 0); box(head, 0.1, 0.1, 0.1, '#ffffff', 0, 0.41, 0); }
     if (o.hat === 'cat') for (const sx of [-0.14, 0.14]) { box(head, 0.12, 0.14, 0.06, hc, sx, 0.33, 0); box(head, 0.06, 0.08, 0.02, '#ffb3c6', sx, 0.32, 0.035); }
     if (o.hat === 'crown') { box(head, 0.46, 0.08, 0.42, '#ffd23f', 0, 0.3, 0); for (const [x, z] of [[-0.18, 0.17], [0, 0.17], [0.18, 0.17], [-0.18, -0.17], [0.18, -0.17]]) box(head, 0.08, 0.1, 0.06, '#ffd23f', x, 0.38, z); box(head, 0.06, 0.06, 0.02, '#e84a5f', 0, 0.3, 0.215); }
+    if (o.hat === 'tophat') { box(head, 0.54, 0.04, 0.5, '#1b1b1b', 0, 0.24, 0); box(head, 0.36, 0.34, 0.34, '#1b1b1b', 0, 0.42, 0); box(head, 0.37, 0.07, 0.35, hc, 0, 0.3, 0); }
+    if (o.hat === 'pirate') { box(head, 0.56, 0.16, 0.3, '#1b1b1b', 0, 0.3, 0); box(head, 0.3, 0.12, 0.2, '#1b1b1b', 0, 0.42, 0); box(head, 0.1, 0.1, 0.02, '#ffffff', 0, 0.32, 0.16); box(head, 0.14, 0.1, 0.02, '#1b1b1b', -0.1, 0.03, 0.215); }
+    if (o.hat === 'helmet') { box(head, 0.5, 0.16, 0.46, '#ffbe0b', 0, 0.29, 0); box(head, 0.52, 0.04, 0.56, '#ffbe0b', 0, 0.22, 0.04); box(head, 0.08, 0.06, 0.48, '#ffd23f', 0, 0.38, 0); }
+    if (o.hat === 'flowers') for (const [x, z, c] of [[-0.2, 0.12, '#ff8fb8'], [0, 0.2, '#ffd23f'], [0.2, 0.12, '#ff8fb8'], [-0.2, -0.12, '#ffffff'], [0.2, -0.12, '#ffffff'], [0, -0.2, '#ffd23f']]) { box(head, 0.12, 0.1, 0.12, c, x, 0.27, z); box(head, 0.06, 0.04, 0.06, '#90be6d', x, 0.25, z); }
     if (o.hat === 'festive') { box(head, 0.5, 0.08, 0.46, '#ffffff', 0, 0.24, 0); box(head, 0.42, 0.14, 0.4, hc, 0, 0.34, -0.01); box(head, 0.3, 0.12, 0.28, hc, 0.02, 0.46, -0.04); box(head, 0.18, 0.1, 0.16, hc, 0.06, 0.55, -0.08); box(head, 0.12, 0.12, 0.12, '#ffffff', 0.13, 0.6, -0.1); }
     for (const sx of [-0.1, 0.1]) box(head, 0.06, 0.07, 0.02, '#1b1b1b', sx, 0.03, 0.205);
     box(head, 0.14, 0.03, 0.02, '#a0524a', 0, -0.1, 0.205);

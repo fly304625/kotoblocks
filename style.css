@@ -295,3 +295,4 @@ body.touch .talkopts kbd { display: none; }
 .lifecard .order .ask { font-size: 19px; font-weight: 800; }
 .lifecard .diploma { font-size: 64px; text-align: center; }
 @media (max-height: 480px) { .lifecard h2 { font-size: 18px; } .lifecard .order .who { font-size: 34px; } .lifecard .question, .lifecard .order .ask { font-size: 16px; } }
+.lifecard button.shop { background: #ffe0ef; }

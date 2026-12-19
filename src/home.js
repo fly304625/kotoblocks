@@ -49,6 +49,7 @@ function petBed(g, x, z, r, color, name) {
 export class Home {
   constructor(scene, info) {
     this.scene = scene;
+    this.extras = new Map();
     const { x0, z0, y0 } = info;
     const g = new THREE.Group();
     g.position.set(x0, y0 + 1, z0); // local units = blocks, floor top at y = 0
@@ -86,6 +87,24 @@ export class Home {
     // where you can lie down: the middle of each bed, in world space
     this.beds = [new THREE.Vector3(x0 + 2.0, y0 + 1, z0 + 2.3), new THREE.Vector3(x0 + 4.5, y0 + 1, z0 + 2.1)];
     this.wake = new THREE.Vector3(x0 + 3.3, y0 + 1, z0 + 4.2); // where you stand up in the morning
+  }
+
+  // furniture bought in the shop, each in its own place
+  addExtra(id) {
+    if (this.extras.has(id)) return;
+    const e = new THREE.Group(); this.g.add(e); this.extras.set(id, e);
+    if (id === 'tv') { box(e, 1.2, 0.5, 0.45, '#8a5a2b', 6.2, 0.25, 1.0); box(e, 1.3, 0.75, 0.08, '#1b1b1b', 6.2, 0.95, 0.9); this.screen = box(e, 1.18, 0.63, 0.02, '#3a86ff', 6.2, 0.95, 0.95); this.screen.material = new THREE.MeshBasicMaterial({ color: '#3a86ff' }); }
+    if (id === 'aquarium') { box(e, 1.1, 0.5, 0.55, '#33415c', 8.2, 0.25, 1.0); const w = box(e, 1.0, 0.6, 0.5, '#5ec8ff', 8.2, 0.8, 1.0); w.material = new THREE.MeshLambertMaterial({ color: '#5ec8ff', transparent: true, opacity: 0.55 }); this.fish = [['#ff7f50', 0], ['#ffd23f', 2], ['#f15bb5', 4]].map(([c, ph]) => { const f = box(e, 0.14, 0.08, 0.05, c, 8.2, 0.8, 1.0); f.userData.ph = ph; return f; }); }
+    if (id === 'piano') { const p = new THREE.Group(); p.position.set(13.2, 0, 6.6); p.rotation.y = -Math.PI / 2; e.add(p); box(p, 1.4, 1.0, 0.5, '#1b1b1b', 0, 0.5, 0); box(p, 1.3, 0.05, 0.25, '#ffffff', 0, 0.75, 0.35); for (let i = 0; i < 8; i++) box(p, 0.05, 0.06, 0.14, '#1b1b1b', -0.56 + i * 0.16, 0.79, 0.3); box(p, 0.6, 0.45, 0.35, '#8a5a2b', 0, 0.22, 0.75); }
+    if (id === 'catTree') { box(e, 0.8, 0.1, 0.8, '#c9a8ff', 6.2, 0.05, 9.2); box(e, 0.16, 1.6, 0.16, '#d2a96a', 6.2, 0.8, 9.2); box(e, 0.6, 0.12, 0.6, '#c9a8ff', 6.2, 0.9, 9.2); box(e, 0.7, 0.4, 0.7, '#c9a8ff', 6.2, 1.75, 9.2); box(e, 0.3, 0.25, 0.05, '#5c4033', 6.2, 1.7, 9.56); }
+    if (id === 'lamp') { box(e, 0.4, 0.06, 0.4, '#33415c', 1.3, 0.03, 4.3); box(e, 0.06, 1.6, 0.06, '#33415c', 1.3, 0.8, 4.3); const s = box(e, 0.5, 0.4, 0.5, '#fff3c4', 1.3, 1.75, 4.3); s.material = new THREE.MeshBasicMaterial({ color: '#fff3c4' }); }
+    if (id === 'pictures') { for (const [x, c] of [[2.6, '#ffbe0b'], [4.4, '#06d6a0']]) { box(e, 0.9, 0.7, 0.05, '#8a5a2b', x, 1.75, 10.45); box(e, 0.75, 0.55, 0.02, c, x, 1.75, 10.42); box(e, 0.25, 0.25, 0.01, '#ffffff', x - 0.1, 1.8, 10.405); } }
+  }
+
+  update(dt) {
+    this.t = (this.t || 0) + dt;
+    if (this.screen) this.screen.material.color.setHSL((this.t * 0.15) % 1, 0.7, 0.55);
+    if (this.fish) for (const f of this.fish) { const a = this.t * 0.8 + f.userData.ph; f.position.x = 8.2 + Math.sin(a) * 0.38; f.position.y = 0.75 + Math.sin(a * 1.7) * 0.12; f.rotation.y = Math.cos(a) > 0 ? 0 : Math.PI; }
   }
 
   nearBed(pos) {

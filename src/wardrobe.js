@@ -1,7 +1,7 @@
 // The wardrobe: choose the hero's skin, hair, hat and clothes, with a turning preview.
 import * as THREE from 'three';
 import { buildFigure } from './people.js';
-import { SKINS, HAIRS, COLORS, HAIR_STYLES, HATS, PATTERNS, randomOutfit, cleanOutfit, outfitFromPhoto } from './outfit.js';
+import { SKINS, HAIRS, COLORS, HAIR_STYLES, HATS, SHOP_HATS, PATTERNS, randomOutfit, cleanOutfit, outfitFromPhoto } from './outfit.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -57,7 +57,7 @@ export class Wardrobe {
     $('wardOpts').innerHTML = [
       [t.wardSkin, sw('skin', SKINS)],
       [t.wardHair, ch('hairStyle', HAIR_STYLES, t.hairStyles) + sw('hair', HAIRS)],
-      [t.wardHat, ch('hat', HATS, t.hats) + (o.hat !== 'none' && o.hat !== 'crown' ? sw('hatColor', COLORS) : '')],
+      [t.wardHat, ch('hat', HATS.filter((h) => !SHOP_HATS[h] || this.game.life.owns(h)), t.hats) + (!['none', 'crown', 'pirate', 'flowers'].includes(o.hat) ? sw('hatColor', COLORS) : '')],
       [t.wardShirt, ch('pattern', PATTERNS, t.patterns) + sw('shirt', COLORS)],
       [t.wardPants, sw('pants', COLORS)],
       [t.wardShoes, sw('shoes', COLORS)],

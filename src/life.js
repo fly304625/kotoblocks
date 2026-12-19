@@ -3,6 +3,10 @@
 import * as THREE from 'three';
 import { B, PLACEABLE } from './blocks.js';
 import { ROADS, LOTS, LOT_W, G } from './world.js';
+import { SHOP_HATS } from './outfit.js';
+
+export const FURNITURE = { tv: 30, aquarium: 40, piano: 50, catTree: 25, lamp: 15, pictures: 10 };
+const TREATS_PRICE = 5;
 
 const KEY = 'kotoblocks.life.v1';
 const $ = (id) => document.getElementById(id);
@@ -65,6 +69,9 @@ export class Life {
     g.updateHUD();
     g.stickers?.add('firstJob');
   }
+  owns(id) { return Array.isArray(this.extra.owned) && this.extra.owned.includes(id); }
+  furniture() { return Object.keys(FURNITURE).filter((id) => this.owns(id)); }
+  get treats() { return this.extra.treats || 0; }
   spend(n) { if (this.coins < n) return false; this.coins -= n; this.store(); this.game.updateHUD(); return true; }
 
   // ---------- the board in each world ----------
@@ -111,6 +118,7 @@ export class Life {
     if (j && j.id === 'mail') {
       for (const r of j.targets) if (!r.done && Math.hypot(r.p.pos.x - p.x, r.p.pos.z - p.z) < 2.3) return [t.mailGive(g.friends.name(r.p)), () => this.deliver(r)];
     }
+    if (this.treats > 0 && !g.riding) { const c = g.nearestCat(2.2); if (c) return [t.treatGive(c.name), () => this.giveTreat(c)]; }
     if (this.boardPos && !g.riding && Math.hypot(this.boardPos.x - p.x, this.boardPos.z - p.z) < 2.6) return [t.boardOpen, () => this.openBoard()];
     return null;
   }
@@ -153,6 +161,7 @@ export class Life {
       return [label, locked || away ? null : () => this.startJob(j.id)];
     });
     opts.push([t.schoolOpen, () => this.openSchool(), 'school']);
+    opts.push([t.shopOpen, () => this.openShop(), 'shop']);
     opts.push([t.close, () => this.closeUI(), 'bye']);
     this.ui(t.boardTitle, t.coinsHave(this.coins), opts);
   }
@@ -162,6 +171,55 @@ export class Life {
     const opts = COURSES.map((c) => [`${c.icon} ${t.courses[c.id][0]} <small>${this.diplomas.has(c.id) ? t.courseDone : t.courseOpens(t.jobs[JOBS.find((j) => j.needs === c.id).id][0])}</small>`, () => this.quiz(c.id)]);
     opts.push([t.back, () => this.openBoard(), 'bye']);
     this.ui(t.schoolTitle, t.schoolInfo, opts);
+  }
+
+  // ---------- the shop ----------
+  openShop(note) {
+    const g = this.game, t = g.t;
+    const opts = [
+      [t.shopClothes, () => this.shopList('hats')], [t.shopHome, () => this.shopList('home')],
+      [`🍖 ${t.treatsBuy(TREATS_PRICE)} <small>${t.treatsHave(this.treats)}</small>`, () => this.buy('treats', TREATS_PRICE, 'treats')],
+      [t.back, () => this.openBoard(), 'bye'],
+    ];
+    this.ui(t.shopTitle, note || t.coinsShop(this.coins), opts);
+  }
+  shopList(kind, note) {
+    const g = this.game, t = g.t;
+    const list = kind === 'hats' ? SHOP_HATS : FURNITURE;
+    const opts = Object.entries(list).map(([id, price]) => {
+      const name = kind === 'hats' ? t.hats[id] : t.furniture[id];
+      if (this.owns(id)) return kind === 'hats' ? [`✅ ${name} <small>${t.putOn}</small>`, () => this.wear(id)] : [`✅ ${name} <small>${t.atHome}</small>`, null];
+      return [`${name} <small>${price} 🪙</small>`, this.coins >= price ? () => this.buy(id, price, kind) : null];
+    });
+    opts.push([t.back, () => this.openShop(), 'bye']);
+    this.ui(kind === 'hats' ? t.shopClothes : t.shopHome, note || t.coinsShop(this.coins), opts);
+  }
+  buy(id, price, kind) {
+    const g = this.game, t = g.t;
+    if (!this.spend(price)) { this.openShop(t.notEnough); return; }
+    g.audio.coin();
+    if (kind === 'treats') { this.extra.treats = this.treats + 3; this.store(); this.openShop(t.boughtTreats); return; }
+    this.extra.owned = [...(this.extra.owned || []), id];
+    this.store();
+    g.stickers?.add('shopper');
+    if (kind === 'hats') { this.wear(id, true); this.shopList('hats', t.boughtHat); return; }
+    g.home?.addExtra(id);
+    this.shopList('home', g.home ? t.boughtHome : t.boughtHomeAway);
+  }
+  wear(id, quiet) {
+    const g = this.game;
+    g.settings.outfit = { ...g.settings.outfit, hat: id };
+    g.saveSettings(); g.buildMe(); g.net.sendHello();
+    if (!quiet) this.shopList('hats', g.t.wearing);
+  }
+  giveTreat(c) {
+    const g = this.game;
+    this.extra.treats = this.treats - 1; this.store();
+    for (let k = 0; k < 6; k++) setTimeout(() => c.spawnHeart && c.spawnHeart(), k * 160);
+    if (c.vel) c.vel.y = 5.5;
+    if (c.kind === 'dog') g.audio.bark(); else if (c.kind === 'parrot') g.audio.chirp(); else g.audio.meow(c.index);
+    if (c.kind === 'parrot' && c.say) c.say(g.t.kokoYum, g);
+    g.toast(g.t.treatGiven(c.name, this.treats), 3);
   }
 
   // a short lesson: three questions, two right answers give the diploma

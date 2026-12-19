@@ -132,6 +132,7 @@ class Game {
     this.world.buildAll(this.scene, this.materials);
     this.spawn = this.world.findSpawn();
     this.home = this.world.homeInfo ? new Home(this.scene, this.world.homeInfo) : null;
+    if (this.home) for (const id of this.life.furniture()) this.home.addExtra(id);
     if (sv && Array.isArray(sv.bed) && sv.bed.every(Number.isFinite)) this.spawn = new THREE.Vector3(...sv.bed);
     this.traffic = loc === 'city' ? new Traffic(this.scene, this.world, seed) : null;
     this.crowd = loc === 'city' ? new Crowd(this.scene, this.world, seed) : null;
@@ -1210,6 +1211,7 @@ class Game {
     if (this.crowd) this.crowd.update(dt, this);
     if (this.villagers) this.villagers.update(dt, this);
     this.life.update(dt);
+    this.home?.update(dt);
     if (this.friends) { this.friends.update(dt); const st = this.friends.status() || this.life.status(); if ($('playStatus').textContent !== st) $('playStatus').textContent = st; }
     if (this.traffic) {
       const r = this.riding, carPts = r && r.kind === 'car' ? [-1, 1].map((k) => ({ pos: r.pos.clone().addScaledVector(r.fwd, k * r.half), isPlayer: true })) : [];
