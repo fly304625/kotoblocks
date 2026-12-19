@@ -9,6 +9,7 @@ import { Shelter } from './shelter.js';
 import { Farm, CROPS, EGG_PRICE } from './farm.js';
 import { Cafe, CAFE_PRICE } from './cafe.js';
 import { Fair } from './fair.js';
+import { Deeds } from './deeds.js';
 const HOUSE_PRICE = 150;
 
 export const FURNITURE = { tv: 30, aquarium: 40, piano: 50, catTree: 25, lamp: 15, pictures: 10 };
@@ -45,7 +46,7 @@ function boardTexture(t) {
   return tex;
 }
 
-function emojiSprite(e, size = 0.8) {
+export function emojiSprite(e, size = 0.8) {
   const c = document.createElement('canvas'); c.width = c.height = 96;
   const g = c.getContext('2d');
   g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(48, 48, 44, 0, Math.PI * 2); g.fill();
@@ -115,6 +116,7 @@ export class Life {
     this.cafe = new Cafe(g);
     const cf = this.spotFor('cafe', 5, w.loc === 'city' ? 90 : 60);
     if (cf) { this.cafe.setup(new THREE.Vector3(cf[0], cf[1], cf[2] - 1)); this.reserved.push({ x: cf[0], z: cf[2], r: 3.5 }); }
+    this.deeds = new Deeds(g);
     this.fair = new Fair(g);
     if (w.loc === 'city') this.fair.setup(new THREE.Vector3(LOTS[2] + 12.5, G + 1, LOTS[2] + 12.5), true); // around the fountain
     else {
@@ -204,6 +206,7 @@ export class Life {
     this.farm?.dispose(); this.farm = null;
     this.cafe?.dispose(); this.cafe = null;
     this.fair?.dispose(); this.fair = null;
+    this.deeds?.dispose(); this.deeds = null;
   }
 
   action() {
@@ -213,7 +216,7 @@ export class Life {
     if (j && j.id === 'mail') {
       for (const r of j.targets) if (!r.done && Math.hypot(r.p.pos.x - p.x, r.p.pos.z - p.z) < 2.3) return [t.mailGive(g.friends.name(r.p)), () => this.deliver(r)];
     }
-    const sh = (this.shelter && this.shelter.action()) || (this.farm && this.farm.action()) || (this.cafe && this.cafe.action()) || (this.fair && this.fair.action()); if (sh) return sh;
+    const sh = (this.shelter && this.shelter.action()) || (this.farm && this.farm.action()) || (this.cafe && this.cafe.action()) || (this.fair && this.fair.action()) || (this.deeds && this.deeds.action()); if (sh) return sh;
     if (this.treats > 0 && !g.riding) { const c = g.nearestCat(2.2); if (c) return [t.treatGive(c.name), () => this.giveTreat(c)]; }
     if (this.boardPos && !g.riding && Math.hypot(this.boardPos.x - p.x, this.boardPos.z - p.z) < 2.6) return [t.boardOpen, () => this.openBoard()];
     return null;
@@ -561,6 +564,7 @@ export class Life {
     this.farm?.update(dt);
     this.cafe?.update(dt);
     this.fair?.update(dt);
+    this.deeds?.update(dt);
     const j = this.job, g = this.game;
     if (!j) return;
     const t = g.t;
@@ -592,7 +596,7 @@ export class Life {
 
   status() {
     const j = this.job, t = this.game.t;
-    if (!j) return (this.fair && this.fair.hud()) || '';
+    if (!j) return (this.deeds && this.deeds.status()) || (this.fair && this.fair.hud()) || '';
     if (j.id === 'mail') return `📩 ${j.targets.filter((r) => r.done).length}/${j.targets.length} · ${Math.ceil(j.left)} ${t.sec}`;
     if (j.id === 'bus') return `🚌 ${j.next}/${j.stops.length} · ${Math.ceil(j.left)} ${t.sec}`;
     if (j.id === 'builder') return `🏗️ ${j.done || 0}/${j.cells.length}`;
@@ -609,6 +613,7 @@ export class Life {
     if (this.farm) out.push(...this.farm.markers());
     if (this.cafe) out.push(...this.cafe.markers());
     if (this.fair) out.push(...this.fair.markers());
+    if (this.deeds) out.push(...this.deeds.markers());
     const h = this.game.world && this.houseAt(this.game.world.loc); if (h) out.push({ x: h[0] + 3.5, z: h[2] + 3, kind: 'goal', icon: '🏡' });
     return out;
   }

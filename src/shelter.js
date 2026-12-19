@@ -10,7 +10,7 @@ const NEEDS = ['feed', 'wash', 'play'];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-function animalMesh(kind) {
+export function animalMesh(kind) {
   const g = new THREE.Group();
   const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
   const box = (w, h, d, c, x, y, z, p = g) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lam(c)); m.position.set(x, y, z); p.add(m); return m; };
