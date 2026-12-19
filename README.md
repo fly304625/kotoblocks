@@ -118,7 +118,7 @@ While you build together, a block a friend places glows for a moment so you can 
 
 There is no chat, only playing together. How it connects: the game uses WebRTC through [Trystero](https://github.com/dmotz/trystero).
 Browsers find each other through public Nostr relays (only an encrypted handshake goes there, protected by the room code), and game data then flows
-directly between the players' browsers. There is no game server. Some strict school or mobile networks block direct connections; then try another network.
+directly between the players' browsers. There is no game server. The game uses ten relays at once, so it still works if a network or a filtering DNS blocks some of them. When a mobile network or a strict router blocks a direct connection, the encrypted traffic goes through the free public [Open Relay](https://www.metered.ca/tools/openrelay/) TURN server instead; it cannot read the game data. While joining, the menu shows how many relay servers answer, and explains what to try if none do.
 Playing with friends works in the online version, not in the offline single-file copy.
 
 ### Controls
@@ -260,7 +260,7 @@ not affiliated with any other game or company.
 
 Чату немає, тільки спільна гра. Як це з'єднується: гра використовує WebRTC через бібліотеку [Trystero](https://github.com/dmotz/trystero).
 Браузери знаходять одне одного через публічні Nostr-сервери (туди йде лише зашифроване «рукостискання», захищене кодом кімнати), а далі дані гри
-передаються напряму між браузерами гравців. Свого сервера в гри немає. Деякі шкільні чи мобільні мережі блокують пряме з'єднання, тоді спробуйте іншу мережу.
+передаються напряму між браузерами гравців. Свого сервера в гри немає. Гра використовує десять серверів зв'язку одночасно, тож працює, навіть якщо мережа чи фільтрувальний DNS блокує частину з них. Якщо мобільний інтернет чи суворий роутер не дає з'єднатися напряму, зашифровані дані йдуть через безплатний публічний TURN-сервер [Open Relay](https://www.metered.ca/tools/openrelay/), який не може їх прочитати. Під час приєднання меню показує, скільки серверів зв'язку відповідає, і підказує, що робити, якщо жоден.
 Гра з друзями працює в онлайн-версії, а не в офлайн-копії з одного файлу.
 
 ### Керування

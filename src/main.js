@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { B, BLOCKS, PLACEABLE, DROPS, SPECIAL } from './blocks.js';
 import { Fireworks } from './fireworks.js';
 import { World, moveBox, inWater, SIZE, HEIGHT, G, LOCATIONS } from './world.js';
-import { Net, newCode, cleanCode, EMOTES } from './net.js';
+import { Net, newCode, cleanCode, EMOTES, probeRelays, RELAYS } from './net.js';
 import { Traffic } from './vehicles.js';
 import { Crowd, Villagers } from './people.js';
 import { Friends } from './friends.js';
@@ -544,6 +544,7 @@ class Game {
         this.net.host(code, this.settings.maxPlayers);
         this.updateHUD();
         this.toast(this.t.tellCode(code), 8);
+        probeRelays().then((n) => { if (n === 0 && this.net.active) this.toast(this.t.netFail.blocked, 12); });
       };
       $('hostBtn').onclick = () => host(false);
       $('togetherBtn').onclick = () => host(true);
@@ -555,12 +556,18 @@ class Game {
         const code = cleanCode($('codeInput').value);
         if (code.length !== 5) { $('netStatus').textContent = this.t.codeBad; return; }
         this.audio.ensure();
-        $('netStatus').textContent = this.t.connecting;
         $('joinBtn').disabled = true;
+        // a live status: seconds, how many relay servers answer, and whether the friend was found
+        const st = { sec: 0, relays: null, found: false };
+        const show = () => { $('netStatus').textContent = `${st.found ? this.t.netFound : this.t.connecting} ${st.sec} ${this.t.sec}` + (st.relays !== null ? ` · ${this.t.netRelays(st.relays, RELAYS.length)}` : ''); };
+        show();
+        clearInterval(this.joinTick);
+        this.joinTick = setInterval(() => { st.sec++; show(); }, 1000);
         this.net.join(code, (reason) => {
+          clearInterval(this.joinTick);
           $('joinBtn').disabled = false;
-          $('netStatus').textContent = this.t.netFail[reason] || this.t.netFail.notfound;
-        });
+          $('netStatus').textContent = (this.t.netFail[reason] || this.t.netFail.notfound) + ' ' + this.t.netRetry;
+        }, (stage, n) => { if (stage === 'relays') st.relays = n; if (stage === 'found') st.found = true; show(); });
       };
       this.menuBound = true;
       $('nameInput').addEventListener('input', (e) => { this.settings.name = e.target.value.slice(0, 20); this.saveSettings(); });
@@ -642,6 +649,7 @@ class Game {
   // a friend's world arrived: play in it (nothing is saved on this device)
   startGuestWorld(data) {
     this.startWorld(true, data);
+    clearInterval(this.joinTick);
     $('joinBtn').disabled = false;
     $('netStatus').textContent = '';
     this.enterGame();

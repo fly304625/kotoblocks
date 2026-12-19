@@ -10,6 +10,37 @@ import { makeLabel } from './cats.js';
 import { mulberry32 } from './noise.js';
 
 const APP_ID = 'kotoblocks.github.io/v1';
+// The same list for everyone, so host and guest always meet on the same relays.
+// Many relays at once: if a network or a filtering DNS blocks some, the rest still work.
+export const RELAYS = [
+  'wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.primal.net', 'wss://relay.snort.social', 'wss://relay.nostr.net',
+  'wss://nostr-pub.wellorder.net', 'wss://nostr.mom', 'wss://relay.nostr.com', 'wss://yabu.me', 'wss://relay.ditto.pub',
+];
+// When two phones cannot reach each other directly (mobile internet, strict routers), the traffic goes
+// through a free public relay server (Open Relay, static auth). It stays encrypted end to end.
+const TURN_HOST = 'staticauth.openrelay.metered.ca', TURN_SECRET = 'openrelayprojectsecret';
+let turnServers = [];
+async function makeTurn() {
+  try {
+    const user = `${Math.floor(Date.now() / 1000) + 24 * 3600}:kotoblocks`;
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(TURN_SECRET), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+    const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(user)));
+    const credential = btoa(String.fromCharCode(...sig));
+    turnServers = [{ urls: [`turn:${TURN_HOST}:80`, `turn:${TURN_HOST}:80?transport=tcp`, `turn:${TURN_HOST}:443`, `turns:${TURN_HOST}:443?transport=tcp`], username: user, credential }];
+  } catch { turnServers = []; }
+}
+makeTurn();
+setInterval(makeTurn, 6 * 3600 * 1000);
+
+// how many relays answer from this network: for a clear message when something blocks them
+export function probeRelays(ms = 6000) {
+  return Promise.all(RELAYS.map((url) => new Promise((res) => {
+    let ws, done = false;
+    const end = (ok) => { if (done) return; done = true; try { ws && ws.close(); } catch { /* ignore */ } res(ok); };
+    try { ws = new WebSocket(url); ws.onopen = () => end(true); ws.onerror = () => end(false); } catch { end(false); }
+    setTimeout(() => end(false), ms);
+  }))).then((a) => a.filter(Boolean).length);
+}
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const MAX_PLAYERS = 8;
 
@@ -128,7 +159,8 @@ export class Net {
     this.isHost = isHost;
     this.hostPeer = null;
     this.welcomed = isHost;
-    this.room = joinRoom({ appId: APP_ID, password: 'kotoblocks-' + code, maxUsers: isHost ? this.limit : MAX_PLAYERS, identity: 'none' }, 'room-' + code);
+    this.peerTrouble = false;
+    this.room = joinRoom({ appId: APP_ID, password: 'kotoblocks-' + code, maxUsers: isHost ? this.limit : MAX_PLAYERS, identity: 'none', relayConfig: { urls: RELAYS, warnOnRelayFailure: false }, turnConfig: turnServers }, 'room-' + code);
     this.act = this.room.makeAction('m');
     this.act.onMessage((d, ctx) => { try { this.onMsg(d, ctx.peerId); } catch (e) { console.warn(e); } });
     this.room.onPeerJoin(({ peerId }) => this.onJoin(peerId));
@@ -136,21 +168,28 @@ export class Net {
     this.room.onError((e) => {
       console.warn('net', e.code, e.message);
       if (e.code === 'room-full' && !this.isHost) this.fail('full');
+      if (e.code === 'peer-connect-failed' || e.code === 'handshake-failed') { this.peerTrouble = true; if (this.onStage) this.onStage('found'); }
     });
   }
 
   host(code, limit) { this.open(code, true, limit); }
 
-  join(code, onFail) {
-    this.onFail = onFail;
+  join(code, onFail, onStage) {
+    this.onFail = onFail; this.onStage = onStage;
     this.open(code, false);
     clearTimeout(this.joinTimer);
-    this.joinTimer = setTimeout(() => { if (!this.welcomed) this.fail(navigator.onLine === false ? 'offline' : 'notfound'); }, 30000);
+    this.relaysUp = null;
+    probeRelays().then((n) => { this.relaysUp = n; if (this.onStage && this.room && !this.welcomed) this.onStage('relays', n); });
+    this.joinTimer = setTimeout(() => {
+      if (this.welcomed) return;
+      this.fail(navigator.onLine === false ? 'offline' : this.relaysUp === 0 ? 'blocked' : this.peerTrouble ? 'nat' : 'notfound');
+    }, 40000);
   }
 
   fail(reason) {
     clearTimeout(this.joinTimer);
     const cb = this.onFail;
+    this.onStage = null;
     this.close();
     if (cb) cb(reason);
   }
