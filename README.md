@@ -139,6 +139,8 @@ Serve the folder with any static web server, e.g. `python3 -m http.server`, and 
 No accounts, no ads, no analytics. Your name and worlds are stored only in your browser.
 A photo used for clothes colours never leaves the browser and is not saved.
 In a shared room, the other players in that room see your name, your hero's clothes and your moves, and, as with any WebRTC connection, their browsers can see your network address.
+To find each other, the game uses public Nostr relay servers, and, when a direct link is impossible, the free Open Relay TURN server; these servers can also see your network address.
+The room owner can remove a player, stop new players joining and undo friends' changes from the pause menu. Details: [privacy page](https://fly304625.github.io/kotoblocks/privacy.html).
 
 ### Licence
 MIT. See [LICENSE](LICENSE) and [CREDITS.md](CREDITS.md). Kotoblocks is an independent original game with its own art, characters and sounds,
@@ -277,6 +279,8 @@ not affiliated with any other game or company.
 Без акаунтів, реклами й аналітики. Ім'я і світи зберігаються лише у твоєму браузері.
 Фото для кольорів одягу не виходить за межі браузера й не зберігається.
 У спільній кімнаті інші гравці бачать твоє ім'я, одяг героя й рухи, а їхні браузери, як і за будь-якого WebRTC-з'єднання, бачать твою мережеву адресу.
+Щоб знайти одне одного, гра використовує публічні сервери зв'язку Nostr, а коли пряме з'єднання неможливе, безкоштовний TURN-сервер Open Relay; ці сервери також бачать мережеву адресу.
+Господар кімнати може прибрати гравця, не пускати нових і скасувати зміни друзів у меню паузи. Докладно: [сторінка про приватність](https://fly304625.github.io/kotoblocks/privacy.html).
 
 ### Ліцензія
 MIT. Див. [LICENSE](LICENSE) і [CREDITS.md](CREDITS.md). «Котоблоки» — самостійна оригінальна гра з власною графікою, персонажами
