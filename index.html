@@ -6,6 +6,13 @@
 <title>Котоблоки</title>
 <meta name="claude:search" content="Kotoblocks (Котоблоки) is a 3D block-building and survival game in the browser. You explore a city with moving cars, buses and people, an island or a snowy valley, alone or with friends, break and place colourful toy-like blocks, and three cat companions follow you and help at night against soft purple creatures. Ukrainian and English, keyboard and mouse or touch controls.">
 <link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-180.png">
+<meta name="theme-color" content="#8fd3ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Котоблоки">
 </head>
 <body>
 <div id="game"></div>
@@ -64,6 +71,7 @@
     <button id="playBtn" class="big"></button>
     <button id="newBtn" class="small"></button>
     <button id="heroBtn" class="small hero"></button>
+    <button id="installBtn" class="small install hidden"></button>
     <details id="friendsBox" class="friends"><summary id="friendsTitle"></summary>
       <p id="friendsHint" class="fine"></p>
       <div id="netBox">
@@ -104,6 +112,10 @@
     </div>
     <button id="wardDone" class="big"></button>
   </div>
+</div>
+
+<div id="iosTip" class="overlay hidden">
+  <div class="card"><h2 id="iosTitle"></h2><ol id="iosSteps" class="ctl steps"></ol><button id="iosOk" class="big"></button></div>
 </div>
 
 <div id="confirm" class="overlay hidden">

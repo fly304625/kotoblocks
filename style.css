@@ -209,3 +209,9 @@ body.riding #btnView { display: none; }
   .wardcard h2 { font-size: 24px; margin: 0 0 4px; }
   .sw2 { width: 28px; height: 28px; }
 }
+
+/* install */
+.install { background: #06d6a0; color: #fff; }
+.install.hidden { display: none; }
+.steps { text-align: left; font-size: 18px; line-height: 1.5; padding-left: 28px; list-style: decimal; }
+.steps li { display: list-item; }

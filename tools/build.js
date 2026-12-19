@@ -12,6 +12,7 @@ let html = fs.readFileSync(root + '/index.html', 'utf8');
 html = html.replace('<link rel="stylesheet" href="style.css">', `<style>${css}</style>`);
 html = html.replace(/<script type="importmap">[\s\S]*?<\/script>\s*<script type="module" src="src\/main.js"><\/script>/,
   () => `<script>window.KB_NO_NET = true;</script><script type="module">/* Kotoblocks — MIT. Includes three.js (MIT, © three.js authors) */\n${js}</script>`);
+html = html.replace(/<link rel="(manifest|icon|apple-touch-icon)"[^>]*>\n?/g, ''); // the single file has no icons or offline mode
 fs.mkdirSync(root + '/dist', { recursive: true });
 fs.writeFileSync(root + '/dist/kotoblocks.html', html);
 console.log('bytes', html.length);

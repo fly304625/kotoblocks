@@ -26,6 +26,10 @@ Works on computers (keyboard and mouse) and on phones and tablets (touch control
 
 Each location is 192×192 blocks and is saved separately on your device.
 
+### Install
+Press **📲 Install the game** in the menu to put the game on your home screen like an app. It then opens full screen and also works without internet (playing with friends needs internet).
+On Android, open the link in Chrome first (not inside a messenger). On iPhone or iPad, use Safari: Share → Add to Home Screen.
+
 ### My hero
 - Press **👕 My hero** in the menu (or in the pause menu) to choose skin, hair, a hat (cap, beanie, cat ears or a crown) and the colours of the T-shirt, trousers and shoes.
 - **📷 Colours from a photo** reads a full-length photo only inside your browser and takes the clothes colours from it. The photo is never uploaded or saved: only the chosen colours are kept on your device and shown to friends in your room.
@@ -103,6 +107,10 @@ not affiliated with any other game or company.
 - **Сніжна долина:** ялинки, замерзле озеро, гори довкола й сніговик.
 
 Кожна локація має розмір 192×192 блоки й зберігається окремо на твоєму пристрої.
+
+### Встановлення
+Кнопка **📲 Встановити гру** в меню додає гру на головний екран, як застосунок. Тоді вона відкривається на весь екран і працює навіть без інтернету (для гри з друзями інтернет потрібен).
+На Android спершу відкрий посилання в Chrome (а не всередині месенджера). На iPhone чи iPad — у Safari: «Поділитися» → «На початковий екран».
 
 ### Мій герой
 - Кнопка **👕 Мій герой** у меню (або в паузі): шкіра, зачіска, шапка (кепка, шапка, котячі вушка чи корона), кольори футболки, штанів і взуття.

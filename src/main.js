@@ -85,6 +85,7 @@ class Game {
 
     this.map = new GameMap(this);
     this.wardrobe = new Wardrobe(this);
+    this.setupInstall();
     this.bindInput();
     this.buildMenu();
     window.addEventListener('resize', () => this.onResize());
@@ -402,6 +403,11 @@ class Game {
     $('resumeBtn').textContent = t.resume;
     $('menuBtn').textContent = t.menu;
     $('heroBtn').textContent = t.hero;
+    $('installBtn').textContent = t.install;
+    $('installBtn').classList.toggle('hidden', !this.canInstall());
+    $('iosTitle').textContent = this.isIOS ? t.iosTitle : t.androidTitle;
+    $('iosSteps').innerHTML = (this.isIOS ? t.iosSteps : t.androidSteps).map((x) => `<li>${x}</li>`).join('');
+    $('iosOk').textContent = t.iosOk;
     $('heroBtn2').textContent = t.hero;
     $('controlsTitle').textContent = t.controls;
     $('controlsList').innerHTML = (this.isTouch ? t.ctlTouch : t.ctl).map(([k, v]) => `<li><kbd>${k}</kbd> ${v}</li>`).join('');
@@ -465,12 +471,30 @@ class Game {
       $('langBtn').onclick = () => { this.settings.lang = this.settings.lang === 'uk' ? 'en' : 'uk'; this.saveSettings(); this.buildMenu(); };
       $('soundBtn').onclick = () => { this.settings.sound = !this.settings.sound; this.audio.muted = !this.settings.sound; this.saveSettings(); this.buildMenu(); };
       $('playBtn').onclick = () => this.play(false);
+      $('installBtn').onclick = async () => {
+        if (this.installEvent) { this.installEvent.prompt(); const r = await this.installEvent.userChoice.catch(() => null); if (r && r.outcome === 'accepted') this.installEvent = null; this.buildMenu(); }
+        else { $('menu').classList.add('hidden'); $('iosTip').classList.remove('hidden'); }
+      };
+      $('iosOk').onclick = () => { $('iosTip').classList.add('hidden'); $('menu').classList.remove('hidden'); };
       $('heroBtn').onclick = () => { $('menu').classList.add('hidden'); this.wardrobe.open(() => $('menu').classList.remove('hidden')); };
       $('heroBtn2').onclick = () => { $('pause').classList.add('hidden'); this.wardrobe.open(() => { $('pause').classList.remove('hidden'); this.buildMe(); this.net.sendHello(); }); };
       $('newBtn').onclick = async () => { if (await this.askConfirm(this.t.confirmNew)) this.play(true); };
       $('resumeBtn').onclick = () => this.resume();
       $('menuBtn').onclick = () => { this.writeSave(); this.net.close(); if (this.guest) { this.disposeWorld(); } $('pause').classList.add('hidden'); this.playing = false; this.showMenu(); };
     }
+  }
+
+  // the Install button: Chrome/Edge/Android give us a prompt; on iPhone/iPad Safari we show how to add it by hand
+  get installed() { return matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true; }
+  get isIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+  get isAndroid() { return /Android/i.test(navigator.userAgent); }
+  canInstall() { return !this.installed && !window.KB_NO_NET && (!!this.installEvent || this.isIOS || this.isAndroid); }
+
+  setupInstall() {
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); this.installEvent = e; this.buildMenu(); });
+    window.addEventListener('appinstalled', () => { this.installEvent = null; this.buildMenu(); this.toast(this.t.installed, 4); });
+    if ('serviceWorker' in navigator && !window.KB_NO_NET && (location.protocol === 'https:' || location.hostname === 'localhost'))
+      navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 
   saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings)); }
