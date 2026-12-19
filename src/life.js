@@ -5,6 +5,7 @@ import { B, PLACEABLE } from './blocks.js';
 import { ROADS, LOTS, LOT_W, G } from './world.js';
 import { SHOP_HATS } from './outfit.js';
 import { DECOR } from './decor.js';
+import { Shelter } from './shelter.js';
 const HOUSE_PRICE = 150;
 
 export const FURNITURE = { tv: 30, aquarium: 40, piano: 50, catTree: 25, lamp: 15, pictures: 10 };
@@ -100,8 +101,38 @@ export class Life {
     this.board = grp;
     this.boardPos = new THREE.Vector3(spot[0], spot[1], spot[2]);
     this.houseSign();
+    this.shelter = new Shelter(g);
+    const c = (w.loc === 'city' && this.flatArea(7, 14, new THREE.Vector3(LOTS[2] + 12.5, G + 1, LOTS[1] + 12.5))) || this.flatArea(7, w.loc === 'city' ? 90 : 60);
+    if (c) this.shelter.setup(new THREE.Vector3(c[0], c[1], c[2]));
   }
-  relabel() { if (this.signMat) { this.signMat.map.dispose(); this.signMat.map = boardTexture(this.game.t); } if (this.game.world) this.houseSign(); }
+  relabel() { if (this.signMat) { this.signMat.map.dispose(); this.signMat.map = boardTexture(this.game.t); } if (this.game.world) this.houseSign(); this.shelter?.relabel(); }
+  // a flat open square of `n` blocks near the board, for things made of models (not blocks)
+  flatArea(n, R, from) {
+    const w = this.game.world, base = from || this.boardPos, h = (n - 1) / 2;
+    const rides = this.game.rides ? this.game.rides.list : [];
+    const ROADISH = new Set([B.ASPHALT, B.LINE_X, B.LINE_Z, B.ZEBRA_X, B.ZEBRA_Z, B.WATER]);
+    const house = this.houseAt(w.loc), hi = w.homeInfo;
+    const spots = [];
+    for (let dx = -R; dx <= R; dx += 2) for (let dz = -R; dz <= R; dz += 2) { const d = Math.hypot(dx, dz); if (d >= 4 && d <= R) spots.push([d, dx, dz]); }
+    spots.sort((a, b) => a[0] - b[0]);
+    for (const [, dx, dz] of spots) {
+      const cx = Math.floor(base.x + dx), cz = Math.floor(base.z + dz), y = w.groundNear(cx, base.y + 2, cz);
+      if (Math.abs(y - base.y) > 3) continue;
+      if (Math.abs(cx - this.boardPos.x) < h + 2 && Math.abs(cz - this.boardPos.z) < h + 2) continue;
+      if (rides.some((r) => Math.hypot(r.pos.x - cx, r.pos.z - cz) < h + 6)) continue;
+      if (house && cx + h + 1 > house[0] - 1 && cx - h - 1 < house[0] + 8 && cz + h + 1 > house[2] - 2 && cz - h - 1 < house[2] + 7) continue;
+      if (hi && cx + h > hi.x0 - 2 && cx - h < hi.x0 + 21 && cz + h > hi.z0 - 2 && cz - h < hi.z0 + 12) continue;
+      let ok = true;
+      for (let x = -h - 1; x <= h + 1 && ok; x++) for (let z = -h - 1; z <= h + 1 && ok; z++) {
+        const gy = w.groundNear(cx + x, y + 1, cz + z);
+        if (gy > y || gy < y - (w.loc === 'city' ? 0 : 1) || ROADISH.has(w.get(cx + x, gy - 1, cz + z))) ok = false;
+        else if (w.get(cx + x, y, cz + z) !== B.AIR || w.get(cx + x, y + 1, cz + z) !== B.AIR) ok = false;
+      }
+      if (ok) return [cx + 0.5, y, cz + 0.5];
+    }
+    return null;
+  }
+
   freeSpot(x, z, y) {
     const w = this.game.world;
     for (let r = 0; r < 8; r++) for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
@@ -117,6 +148,7 @@ export class Life {
     this.stopJob(true);
     if (this.board) { this.game.scene.remove(this.board); this.board = null; }
     if (this.sign) { this.game.scene.remove(this.sign); this.sign = null; }
+    this.shelter?.dispose(); this.shelter = null;
   }
 
   action() {
@@ -126,6 +158,7 @@ export class Life {
     if (j && j.id === 'mail') {
       for (const r of j.targets) if (!r.done && Math.hypot(r.p.pos.x - p.x, r.p.pos.z - p.z) < 2.3) return [t.mailGive(g.friends.name(r.p)), () => this.deliver(r)];
     }
+    const sh = this.shelter && this.shelter.action(); if (sh) return sh;
     if (this.treats > 0 && !g.riding) { const c = g.nearestCat(2.2); if (c) return [t.treatGive(c.name), () => this.giveTreat(c)]; }
     if (this.boardPos && !g.riding && Math.hypot(this.boardPos.x - p.x, this.boardPos.z - p.z) < 2.6) return [t.boardOpen, () => this.openBoard()];
     return null;
@@ -205,16 +238,17 @@ export class Life {
     const W = 7, D = 6;
     let at = null;
     const ROADISH = new Set([B.ASPHALT, B.LINE_X, B.LINE_Z, B.ZEBRA_X, B.ZEBRA_Z, B.WATER]);
-    const CLEAR = new Set([B.AIR, B.LEAVES, B.LOG]);
+    const CLEAR = new Set(w.loc === 'city' ? [B.AIR, B.LEAVES, B.LOG, B.PLANKS, B.CANDY, B.SUN, B.LAMP] : [B.AIR, B.LEAVES, B.LOG]); // in the city a bench or a flower bed may make room
     const tryAt = (ox, oz) => {
-      const oy = w.groundNear(ox + 3, base.y + 2, oz + 3);
-      if (Math.abs(oy - base.y) > 3 || (w.loc === 'city' && oy !== Math.round(base.y))) return null;
+      const oy = w.loc === 'city' ? Math.round(base.y) : w.groundNear(ox + 3, base.y + 2, oz + 3);
+      if (Math.abs(oy - base.y) > 3) return null;
       for (let x = -1; x <= W; x++) for (let z = -1; z <= D; z++) {
-        const gy = w.groundNear(ox + x, oy + 1, oz + z);
+        const gy = w.loc === 'city' ? (w.solidAt(ox + x, oy - 1, oz + z) ? oy : -1) : w.groundNear(ox + x, oy + 1, oz + z);
         if (gy > oy || gy < oy - (w.loc === 'city' ? 0 : 2) || ROADISH.has(w.get(ox + x, gy - 1, oz + z))) return null;
         if (this.boardPos && Math.abs(ox + x + 0.5 - base.x) < 1.5 && Math.abs(oz + z + 0.5 - base.z) < 1.5) return null;
         for (let y = 0; y < 6; y++) if (!CLEAR.has(w.get(ox + x, oy + y, oz + z))) return null;
       }
+      const sc = this.shelter && this.shelter.center; if (sc && ox + W + 1 > sc.x - 4.5 && ox - 1 < sc.x + 4.5 && oz + D + 1 > sc.z - 4.5 && oz - 1 < sc.z + 5) return null;
       const hi = w.homeInfo; if (hi && ox + W + 1 > hi.x0 - 2 && ox - 1 < hi.x0 + 19 && oz + D + 1 > hi.z0 - 2 && oz - 1 < hi.z0 + 12) return null;
       return [ox, oy, oz];
     };
@@ -443,6 +477,7 @@ export class Life {
   }
 
   update(dt) {
+    this.shelter?.update(dt);
     const j = this.job, g = this.game;
     if (!j) return;
     const t = g.t;
@@ -487,6 +522,7 @@ export class Life {
     if (j && j.id === 'mail') for (const r of j.targets) if (!r.done) out.push({ x: r.p.pos.x, z: r.p.pos.z, kind: 'goal', icon: '📩' });
     if (j && j.id === 'bus') { const s = j.stops[j.next]; if (s) out.push({ x: s.x, z: s.z, kind: 'goal', icon: '🚏' }); }
     if (j && j.id === 'builder') out.push({ x: j.origin[0] + 1.5, z: j.origin[2] + 1.5, kind: 'goal', icon: '🏗️' });
+    if (this.shelter) out.push(...this.shelter.markers());
     const h = this.game.world && this.houseAt(this.game.world.loc); if (h) out.push({ x: h[0] + 3.5, z: h[2] + 3, kind: 'goal', icon: '🏡' });
     return out;
   }

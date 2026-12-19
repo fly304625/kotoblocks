@@ -43,7 +43,7 @@ Snow always falls in the snowy mountains. From 1 December to 19 January it snows
 Under the tree there are five presents a day: a fireworks show, a festive hat, stars, a hug from your pets and a bag of magic blocks. Walk up to the tree and press **F** (or tap **Open a present**). New presents appear the next day.
 
 ### Sticker book
-Little achievements turn into stickers: the first treasure, the first flight, feeding the pets, sleeping at home, 100 blocks built and more, 25 in all. Open **Stickers** in the menu or the pause screen to see which ones you have and how to get the rest. They are kept only on this device.
+Little achievements turn into stickers: the first treasure, the first flight, feeding the pets, sleeping at home, 100 blocks built and more, 26 in all. Open **Stickers** in the menu or the pause screen to see which ones you have and how to get the rest. They are kept only on this device.
 
 ### Backup
 Everything is saved on the device by itself. To move your worlds to another phone or keep them safe if the browser data is cleared, open **💾 Backup** in the menu and press **Save to file**.
@@ -60,6 +60,9 @@ mail carrier (take letters to people), baker (give customers what they ask for),
 Some jobs open after a short course at school: three easy questions, two right answers give a diploma.
 Coins are spent in the **Shop** on the same board: hats (top hat, pirate hat, hard hat, flower crown), things for your home (TV, aquarium, piano, cat tree, floor lamp, pictures) and treats for your pets.
 You can also buy **your own house** (150 🪙): it is built block by block near the board, with a name sign. Inside it is empty, so you furnish it yourself: buy furniture in the shop, press **🛋️** (or **R**), aim at the floor, turn it with R and put it down with F. Walk up to a piece and press F to put it back in its box.
+
+### Animal shelter
+Near the board (🐾 on the map) there is a little shelter with four animals waiting for a family. Feed them, wash them and play with them; when one is happy, find the family that suits it best (a puppy for the family who loves running, a bunny for the one with a carrot garden...). The family thanks you with 10 🪙, and a new little one arrives.
 
 ### Install
 Press **📲 Install the game** in the menu to put the game on your home screen like an app. It then opens full screen and also works without internet (playing with friends needs internet).
@@ -165,7 +168,7 @@ not affiliated with any other game or company.
 Під ялинкою щодня п'ять подарунків: святковий салют, святкова шапка, зірочки, обійми улюбленців і набір чарівних блоків. Підійди до ялинки й натисни **F** (або торкнись **Відкрити подарунок**). Наступного дня з'являються нові.
 
 ### Наліпки
-За маленькі досягнення дають наліпки: перший скарб, перший політ, нагодовані улюбленці, сон удома, 100 поставлених блоків і ще багато, всього 25. Відкрий **Наліпки** в меню або на паузі, щоб побачити зібрані й дізнатися, як отримати інші. Вони зберігаються лише на цьому пристрої.
+За маленькі досягнення дають наліпки: перший скарб, перший політ, нагодовані улюбленці, сон удома, 100 поставлених блоків і ще багато, всього 26. Відкрий **Наліпки** в меню або на паузі, щоб побачити зібрані й дізнатися, як отримати інші. Вони зберігаються лише на цьому пристрої.
 
 ### Резервна копія
 Усе зберігається на пристрої саме. Щоб перенести світи на інший телефон або не втратити їх, якщо очистити дані браузера, відкрий у меню **💾 Резервна копія** і натисни **Зберегти у файл**.
@@ -182,6 +185,9 @@ not affiliated with any other game or company.
 Деякі роботи відкриваються після короткого курсу в школі: три легкі запитання, дві правильні відповіді дають диплом.
 Монетки витрачаються в **Крамниці** на тій самій дошці: шапки (циліндр, піратський капелюх, будівельна каска, віночок), речі для дому (телевізор, акваріум, піаніно, котячий будиночок, торшер, картини) і ласощі для улюбленців.
 А ще можна купити **свій будинок** (150 🪙): він будується блок за блоком біля дошки, з табличкою. Усередині порожньо, тож облаштовуєш сам: купи меблі в крамниці, натисни **🛋️** (або **R**), наведи на підлогу, поверни клавішею R і постав клавішею F. Підійди до речі й натисни F, щоб сховати її назад у коробку.
+
+### Притулок для тварин
+Біля дошки (🐾 на карті) є маленький притулок, де четверо малюків чекають на родину. Нагодуй, помий і пограйся з ними, а коли малюк щасливий, знайди родину, яка йому найкраще підходить (цуценя для родини, що любить бігати, кролик для родини з городом...). Родина дякує 10 🪙, а в притулок приходить новий малюк.
 
 ### Встановлення
 Кнопка **📲 Встановити гру** в меню додає гру на головний екран, як застосунок. Тоді вона відкривається на весь екран і працює навіть без інтернету (для гри з друзями інтернет потрібен).
