@@ -13,6 +13,7 @@ import { GameMap } from './map.js';
 import { Wardrobe } from './wardrobe.js';
 import { Home } from './home.js';
 import { PetPlay } from './play.js';
+import { Treasures } from './treasure.js';
 import { randomOutfit, cleanOutfit } from './outfit.js';
 import { buildFigure } from './people.js';
 import { Rides, PLANE } from './rides.js';
@@ -89,6 +90,7 @@ class Game {
     this.wardrobe = new Wardrobe(this);
     this.actionProviders = [
       () => { const r = this.rides && this.rides.nearest(this.player.pos, 2.2); return r ? [r.kind === 'plane' ? this.t.ridePlane : this.t.rideCar, () => this.enterRide(r)] : null; },
+      () => (this.treasures ? this.treasures.action() : null),
       () => (this.petPlay ? this.petPlay.action() : null),
       () => (this.home && this.home.nearBed(this.player.pos) ? [this.t.sleep, () => this.sleep()] : null),
     ];
@@ -140,6 +142,7 @@ class Game {
     });
     this.map.build(this.world);
     this.petPlay = new PetPlay(this);
+    this.treasures = new Treasures(this, sv && sv.chests);
     this.buildMe();
     this.saveTimer = 0;
     this.updateHotbar();
@@ -156,6 +159,7 @@ class Game {
     if (this.riding) this.exitRide(true);
     this.rides?.dispose();
     this.petPlay?.dispose(); this.petPlay = null;
+    this.treasures?.dispose(); this.treasures = null;
     this.home?.dispose(); this.home = null;
     if (this.me) { this.scene.remove(this.me.g); this.me = null; }
     this.crowd?.dispose();
@@ -170,7 +174,7 @@ class Game {
     const save = this.saves[loc] = {
       kind: loc, seed: this.world.seed, mode: this.mode, edits: [...this.world.edits],
       player: { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, pitch: p.pitch, hp: p.hp },
-      inventory: this.inventory, time: this.time, stars: this.stars, bed: this.bedSet ? this.spawn.toArray() : undefined,
+      inventory: this.inventory, time: this.time, stars: this.stars, bed: this.bedSet ? this.spawn.toArray() : undefined, chests: this.treasures ? [...this.treasures.opened] : [],
     };
     try { localStorage.setItem(saveKey(loc), JSON.stringify(save)); } catch (e) { console.warn('save failed', e); }
   }
@@ -590,7 +594,7 @@ class Game {
     const hp = Math.max(0, Math.ceil(this.player.hp));
     $('hearts').innerHTML = this.mode === 'adventure' ? Array.from({ length: MAX_HP }, (_, i) => `<span class="${i < hp ? 'full' : ''}">♥</span>`).join('') : '';
     $('clock').textContent = this.isNight() ? '🌙' : '☀️';
-    $('stars').textContent = this.mode === 'adventure' ? `⭐ ${this.stars}` : '';
+    $('stars').textContent = (this.mode === 'adventure' || this.stars ? `⭐ ${this.stars}` : '') + (this.treasures ? `  🎁 ${this.treasures.found}/${this.treasures.total}` : '');
     $('roomInfo').textContent = this.net.active ? (this.net.isHost ? this.t.roomCode(this.net.code) + ' · ' : '') + this.t.friendsCount(this.net.friends) + (this.net.isHost ? ` / ${this.net.limit - 1}` : '') : '';
     $('playerName').textContent = this.settings.name;
   }
@@ -1016,6 +1020,7 @@ class Game {
     // cats
     for (const c of this.cats) c.update(dt, this.world, p, this.glooms, this);
     this.petPlay?.update(dt);
+    this.treasures?.update(dt);
     const near = this.nearestCat(2.6);
     $('hint').textContent = near ? (this.isTouch ? `🐾 ${near.name}` : this.t.petHint(near.name)) : '';
 
