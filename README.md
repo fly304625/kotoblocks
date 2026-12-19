@@ -45,6 +45,10 @@ Under the tree there are five presents a day: a fireworks show, a festive hat, s
 ### Sticker book
 Little achievements turn into stickers: the first treasure, the first flight, feeding the pets, sleeping at home, 100 blocks built and more, 19 in all. Open **Stickers** in the menu or the pause screen to see which ones you have and how to get the rest. They are kept only on this device.
 
+### Backup
+Everything is saved on the device by itself. To move your worlds to another phone or keep them safe if the browser data is cleared, open **💾 Backup** in the menu and press **Save to file**.
+Later press **Open from file** on any device and choose that file: all worlds, your hero, stars and stickers come back. The file is made and read inside the browser and is never sent anywhere.
+
 ### Install
 Press **📲 Install the game** in the menu to put the game on your home screen like an app. It then opens full screen and also works without internet (playing with friends needs internet).
 On Android, open the link in Chrome first (not inside a messenger). On iPhone or iPad, use Safari: Share → Add to Home Screen.
@@ -150,6 +154,10 @@ not affiliated with any other game or company.
 
 ### Наліпки
 За маленькі досягнення дають наліпки: перший скарб, перший політ, нагодовані улюбленці, сон удома, 100 поставлених блоків і ще багато, всього 19. Відкрий **Наліпки** в меню або на паузі, щоб побачити зібрані й дізнатися, як отримати інші. Вони зберігаються лише на цьому пристрої.
+
+### Резервна копія
+Усе зберігається на пристрої саме. Щоб перенести світи на інший телефон або не втратити їх, якщо очистити дані браузера, відкрий у меню **💾 Резервна копія** і натисни **Зберегти у файл**.
+Потім на будь-якому пристрої натисни **Відкрити з файлу** і вибери цей файл: повернуться всі світи, герой, зірочки й наліпки. Файл створюється й читається в самому браузері і нікуди не надсилається.
 
 ### Встановлення
 Кнопка **📲 Встановити гру** в меню додає гру на головний екран, як застосунок. Тоді вона відкривається на весь екран і працює навіть без інтернету (для гри з друзями інтернет потрібен).

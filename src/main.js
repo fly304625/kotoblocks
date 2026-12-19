@@ -16,6 +16,7 @@ import { Home } from './home.js';
 import { PetPlay } from './play.js';
 import { Treasures } from './treasure.js';
 import { Stickers } from './stickers.js';
+import { saveBackupFile, readBackupFile, applyBackup } from './backup.js';
 import { festiveSeason, Snowfall, Gifts } from './festive.js';
 import { randomOutfit, cleanOutfit } from './outfit.js';
 import { buildFigure } from './people.js';
@@ -183,7 +184,7 @@ class Game {
   }
 
   writeSave() {
-    if (!this.world || this.guest) return;
+    if (!this.world || this.guest || this.restoring) return;
     const p = this.player;
     const loc = this.world.loc;
     const save = this.saves[loc] = {
@@ -443,6 +444,8 @@ class Game {
     $('iosSteps').innerHTML = (this.isIOS ? t.iosSteps : t.androidSteps).map((x) => `<li>${x}</li>`).join('');
     $('iosOk').textContent = t.iosOk;
     $('heroBtn2').textContent = t.hero;
+    $('backupTitle').textContent = t.backupTitle; $('backupHint').textContent = t.backupHint;
+    $('backupSave').textContent = t.backupSave; $('backupLoad').textContent = t.backupLoad;
     $('stickersBtn').textContent = $('stickersBtn2').textContent = t.stickersBtn;
     $('controlsTitle').textContent = t.controls;
     $('controlsList').innerHTML = (this.isTouch ? t.ctlTouch : t.ctl).map(([k, v]) => `<li><kbd>${k}</kbd> ${v}</li>`).join('');
@@ -525,6 +528,23 @@ class Game {
       };
       $('iosOk').onclick = () => { $('iosTip').classList.add('hidden'); $('menu').classList.remove('hidden'); };
       $('heroBtn').onclick = () => { $('menu').classList.add('hidden'); this.wardrobe.open(() => $('menu').classList.remove('hidden')); };
+      $('backupSave').onclick = async () => {
+        if (this.world && !this.guest) this.writeSave();
+        const r = await saveBackupFile(this.isTouch);
+        $('backupStatus').textContent = r === 'cancel' ? '' : this.t.backupSaved;
+      };
+      $('backupLoad').onclick = () => { $('backupFile').value = ''; $('backupFile').click(); };
+      $('backupFile').onchange = async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        let b;
+        try { b = await readBackupFile(f); } catch (err) { $('backupStatus').textContent = this.t.backupBad; return; }
+        if (!(await this.askConfirm(this.t.backupConfirm(b.date)))) return;
+        this.net.close();
+        this.restoring = true;
+        applyBackup(b.entries);
+        location.reload();
+      };
       $('stickersBtn').onclick = () => { $('menu').classList.add('hidden'); this.stickers.open(() => $('menu').classList.remove('hidden')); };
       $('stickersBtn2').onclick = () => { $('pause').classList.add('hidden'); this.stickers.open(() => $('pause').classList.remove('hidden')); };
       $('heroBtn2').onclick = () => { $('pause').classList.add('hidden'); this.wardrobe.open(() => { $('pause').classList.remove('hidden'); this.buildMe(); this.net.sendHello(); }); };

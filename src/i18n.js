@@ -82,6 +82,8 @@ export const STRINGS = {
     chestOpen: '🎁 Відкрити скриню', chestFound: (n, t) => `Скарб! +3 ⭐ Знайдено скринь: ${n} з ${t}.`, chestAll: 'Ура! Ти знайшов усі скарби! +3 ⭐', kokoHooray: 'Скарб! Скарб!',
     together: '🤝 Будуємо разом', togetherSub: 'Створи кімнату й поклич друга будувати', share: '📨 Поділитися', shareText: (c) => `Ходи будувати разом зі мною в Котоблоках! Кімната ${c}`, linkCopied: 'Посилання скопійовано. Надішли його другові.',
     inviteTitle: (c) => `Тебе кличуть будувати разом! Кімната ${c}`, waitingFriend: (c) => `Кімната ${c}. Чекаємо друга...`, youSent: (e) => `Ти: ${e}`,
+    backupTitle: '💾 Резервна копія', backupHint: 'Збережи всі світи, героя, зірочки й наліпки в один файл, щоб перенести на інший пристрій або відновити. Файл нікуди не надсилається.', backupSave: '💾 Зберегти у файл', backupLoad: '📂 Відкрити з файлу',
+    backupSaved: 'Готово! Збережи файл у надійне місце.', backupBad: 'Це не файл збереження Котоблоків.', backupConfirm: (d) => `Відкрити копію${d ? ' від ' + d : ''}? Усе, що зараз є в грі на цьому пристрої, заміниться на неї.`,
     stickersBtn: '🏅 Наліпки', stickersTitle: 'Мої наліпки', stickersCount: (n, t) => `Зібрано ${n} з ${t}`, newSticker: 'Нова наліпка!', close: 'Закрити',
     stickers: {
       chest: ['Шукач скарбів', 'Знайди першу скриню'], allChests: ['Король скарбів', 'Знайди всі скрині в одній локації'], gift: ['Новорічне диво', 'Відкрий подарунок під ялинкою'], fireworks: ['Салют!', 'Запусти феєрверк'],
@@ -190,6 +192,8 @@ export const STRINGS = {
     chestOpen: '🎁 Open the chest', chestFound: (n, t) => `Treasure! +3 ⭐ Chests found: ${n} of ${t}.`, chestAll: 'Hooray! You found all the treasure! +3 ⭐', kokoHooray: 'Treasure! Treasure!',
     together: '🤝 Build together', togetherSub: 'Make a room and invite a friend', share: '📨 Share', shareText: (c) => `Come and build with me in Kotoblocks! Room ${c}`, linkCopied: 'Link copied. Send it to your friend.',
     inviteTitle: (c) => `A friend invites you to build together! Room ${c}`, waitingFriend: (c) => `Room ${c}. Waiting for a friend...`, youSent: (e) => `You: ${e}`,
+    backupTitle: '💾 Backup', backupHint: 'Save all worlds, your hero, stars and stickers into one file to move them to another device or bring them back. The file is not sent anywhere.', backupSave: '💾 Save to file', backupLoad: '📂 Open from file',
+    backupSaved: 'Done! Keep the file somewhere safe.', backupBad: 'This is not a Kotoblocks save file.', backupConfirm: (d) => `Open the backup${d ? ' from ' + d : ''}? Everything in the game on this device will be replaced by it.`,
     stickersBtn: '🏅 Stickers', stickersTitle: 'My stickers', stickersCount: (n, t) => `Collected ${n} of ${t}`, newSticker: 'New sticker!', close: 'Close',
     stickers: {
       chest: ['Treasure hunter', 'Find your first chest'], allChests: ['Treasure king', 'Find every chest in one location'], gift: ['New Year magic', 'Open a present under the tree'], fireworks: ['Fireworks!', 'Launch a firework'],

@@ -262,3 +262,6 @@ body.touch #emoBar { top: 30%; }
 body.touch #emoBar kbd { display: none; }
 @media (max-height: 480px) { #emoBar button { width: 42px; height: 42px; font-size: 20px; } #invite { font-size: 14px; top: 44px; } }
 @media (orientation: landscape) and (max-height: 430px) { .together span { display: none; } .together b { font-size: 15px; } .menucard .together { display: inline-flex; width: auto; min-height: 0; padding: 6px 12px; margin: 0 1px 4px; vertical-align: top; } }
+
+.backup { background: #eef6ff; }
+.backup .row { flex-wrap: wrap; justify-content: center; }
