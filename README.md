@@ -67,6 +67,11 @@ On Android, open the link in Chrome first (not inside a messenger). On iPhone or
   Pet a cat to get health back.
 
 ### Playing with friends
+**The quick way: Build together.** Press **🤝 Build together** in the menu. A room opens in the building mode, and a card at the top shows the code with a **📨 Share** button.
+It sends a link (or copies it) that you can paste into any messenger. A friend who opens the link sees "A friend invites you to build together!" and joins with one tap.
+While you build together, a block a friend places glows for a moment so you can see what they are making, and you can send each other smileys (👋 ❤️ 👍 🎉, keys G H J K). There is no text chat.
+
+**Step by step:**
 1. In the menu open **Play with friends** and choose how many players the room can hold: **2, 4, 6 or 8** (including you).
    The choice is remembered. For 6–8 players it is better to create the room on a computer, because the host's device sends the city traffic to everyone.
 2. Press **Create a room**. Your current location opens, and a 5-letter room code appears at the top of the screen (and in the pause menu).
@@ -168,6 +173,11 @@ not affiliated with any other game or company.
   Погладь котика, щоб відновити здоров'я.
 
 ### Гра з друзями
+**Найшвидше: Будуємо разом.** Натисни **🤝 Будуємо разом** у меню. Відкриється кімната в режимі будування, а вгорі з'явиться картка з кодом і кнопкою **📨 Поділитися**.
+Вона надсилає посилання (або копіює його), яке можна вставити в будь-який месенджер. Друг відкриває посилання, бачить «Тебе кличуть будувати разом!» і приєднується одним дотиком.
+Коли будуєте разом, блок, який поставив друг, на мить світиться, щоб було видно, що він будує, а ще можна надсилати одне одному смайлики (👋 ❤️ 👍 🎉, клавіші G H J K). Текстового чату немає.
+
+**Покроково:**
 1. У меню відкрий **Грати з друзями** і вибери, скільки гравців може бути в кімнаті: **2, 4, 6 або 8** (разом з тобою).
    Вибір запам'ятовується. Для 6–8 гравців краще створювати кімнату на комп'ютері, бо пристрій господаря передає всім рух машин і людей у місті.
 2. Натисни **Створити кімнату**. Відкриється вибрана локація, а вгорі екрана (і в меню паузи) з'явиться код кімнати з 5 символів.

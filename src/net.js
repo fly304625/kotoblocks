@@ -22,6 +22,23 @@ export const cleanCode = (s) => (s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''
 const cleanName = (s) => String(s || '').replace(/[\u0000-\u001f]/g, '').slice(0, 16) || '🙂';
 const num = (v) => (typeof v === 'number' && isFinite(v) ? v : 0);
 
+export const EMOTES = ['👋', '❤️', '👍', '🎉'];
+
+let _emoTex = {};
+function emoteSprite(e) {
+  if (!_emoTex[e]) {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(64, 60, 54, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.moveTo(52, 108); g.lineTo(64, 126); g.lineTo(76, 108); g.fill();
+    g.font = '64px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 64, 64);
+    _emoTex[e] = new THREE.CanvasTexture(c);
+  }
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: _emoTex[e], transparent: true, depthWrite: false }));
+  s.scale.set(0.9, 0.9, 0.9);
+  return s;
+}
+
 function hash(s) { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; }
 
 class Avatar {
@@ -63,8 +80,14 @@ class Avatar {
     Object.assign(this, fig);
     this.scene.add(this.g);
   }
+  emote(e) {
+    if (this.bubble) this.g.remove(this.bubble.s);
+    const s = emoteSprite(e); s.position.set(0, (this.rideCode ? 3.0 : 2.15) + 0.75, 0); this.g.add(s);
+    this.bubble = { s, life: 2.6 };
+  }
   setName(name) { this.g.remove(this.label); this.label = makeLabel(name); this.label.position.set(0, 2.15, 0); this.g.add(this.label); }
   update(dt) {
+    if (this.bubble) { this.bubble.life -= dt; this.bubble.s.material.opacity = Math.min(1, this.bubble.life * 2); if (this.bubble.life <= 0) { this.g.remove(this.bubble.s); this.bubble = null; } }
     if (!this.target) { this.g.visible = false; return; }
     this.g.visible = true;
     const [x, y, z, yaw] = this.target;
@@ -187,8 +210,9 @@ export class Net {
         });
         break;
       case 'p': if (g.world) { const a = this.avatar(peerId, '…'); a.target = [num(d.x), num(d.y), num(d.z), num(d.yaw)]; a.setRide(num(d.r) | 0, num(d.rr)); } break;
+      case 'emo': { const e = EMOTES[num(d.e) | 0]; const a = this.avatars.get(peerId); if (e && a && g.world) { a.emote(e); g.toast(`${a.name}: ${e}`, 2.5); g.audio.chirp(); } break; }
       case 'fw': if (g.world) g.launchFirework(num(d.x), num(d.y), num(d.z), false); break;
-      case 'set': if (g.world && (this.welcomed)) g.world.set(num(d.x) | 0, num(d.y) | 0, num(d.z) | 0, num(d.b) & 63); break;
+      case 'set': if (g.world && (this.welcomed)) { g.world.set(num(d.x) | 0, num(d.y) | 0, num(d.z) | 0, num(d.b) & 63); g.flashBlock?.(num(d.x) | 0, num(d.y) | 0, num(d.z) | 0); } break;
       case 'tick':
         if (this.isHost || peerId !== this.hostPeer || !g.world) return;
         g.time = num(d.time) % 1;

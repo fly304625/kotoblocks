@@ -14,12 +14,12 @@ export const STRINGS = {
     ctl: [
       ['W A S D', 'ходити'], ['Пробіл', 'стрибнути / плисти'], ['Shift', 'бігти'],
       ['Ліва кнопка', 'ламати блок / відганяти Темнюка'], ['Права кнопка', 'поставити блок'],
-      ['1–9, 0, коліщатко', 'вибрати блок'], ['E', 'погладити котика, Тузіка чи Коко'], ['M', 'велика карта'], ['F', 'сісти в машину або літак / вийти, лягти спати'], ['V', 'подивитися на себе збоку'], ['Esc', 'пауза'],
+      ['1–9, 0, коліщатко', 'вибрати блок'], ['E', 'погладити котика, Тузіка чи Коко'], ['M', 'велика карта'], ['F', 'сісти в машину або літак / вийти, лягти спати'], ['V', 'подивитися на себе збоку'], ['G H J K', 'смайлик друзям'], ['Esc', 'пауза'],
     ],
     ctlTouch: [
       ['Джойстик зліва', 'ходити (до краю = бігти)'], ['Тягни пальцем по екрану', 'озиратися'],
       ['⛏', 'тримай, щоб ламати блок / відганяти Темнюка'], ['🧱', 'поставити блок'], ['⬆', 'стрибнути / плисти'],
-      ['🐾', 'погладити котика, Тузіка чи Коко'], ['Блоки внизу', 'торкнись, щоб вибрати'], ['👁', 'подивитися на себе збоку'],
+      ['🐾', 'погладити котика, Тузіка чи Коко'], ['Блоки внизу', 'торкнись, щоб вибрати'], ['👁', 'подивитися на себе збоку'], ['👋 ❤️ 👍 🎉', 'смайлик друзям, коли граєте разом'],
     ],
     hello: (n) => `Привіт, ${n}!`,
     petHint: (c) => `Натисни E, щоб погладити: ${c}`,
@@ -80,6 +80,8 @@ export const STRINGS = {
     androidSteps: ['Якщо гра відкрилася у Вайбері чи іншому месенджері, торкнись ⋮ і вибери «Відкрити в браузері» (Chrome).', 'У Chrome торкнись ⋮ угорі праворуч.', 'Вибери «Встановити застосунок» або «Додати на головний екран».', 'Іконка «Котоблоки» з\'явиться на екрані.'],
     feed: '🍲 Насипати смаколиків', fed: 'Смачного! Котики, Тузік і Коко біжать до мисок.', ballTake: '⚽ Взяти м\'ячик', ballThrow: '⚽ Кинути м\'ячик', fetched: (n) => `${n} приносить м'ячик!`,
     chestOpen: '🎁 Відкрити скриню', chestFound: (n, t) => `Скарб! +3 ⭐ Знайдено скринь: ${n} з ${t}.`, chestAll: 'Ура! Ти знайшов усі скарби! +3 ⭐', kokoHooray: 'Скарб! Скарб!',
+    together: '🤝 Будуємо разом', togetherSub: 'Створи кімнату й поклич друга будувати', share: '📨 Поділитися', shareText: (c) => `Ходи будувати разом зі мною в Котоблоках! Кімната ${c}`, linkCopied: 'Посилання скопійовано. Надішли його другові.',
+    inviteTitle: (c) => `Тебе кличуть будувати разом! Кімната ${c}`, waitingFriend: (c) => `Кімната ${c}. Чекаємо друга...`, youSent: (e) => `Ти: ${e}`,
     stickersBtn: '🏅 Наліпки', stickersTitle: 'Мої наліпки', stickersCount: (n, t) => `Зібрано ${n} з ${t}`, newSticker: 'Нова наліпка!', close: 'Закрити',
     stickers: {
       chest: ['Шукач скарбів', 'Знайди першу скриню'], allChests: ['Король скарбів', 'Знайди всі скрині в одній локації'], gift: ['Новорічне диво', 'Відкрий подарунок під ялинкою'], fireworks: ['Салют!', 'Запусти феєрверк'],
@@ -120,12 +122,12 @@ export const STRINGS = {
     ctl: [
       ['W A S D', 'walk'], ['Space', 'jump / swim'], ['Shift', 'run'],
       ['Left click', 'break a block / shoo a Gloom'], ['Right click', 'place a block'],
-      ['1–9, 0, wheel', 'choose a block'], ['E', 'pet a cat, Tuzik or Koko'], ['M', 'big map'], ['F', 'get in a car or the plane / get out, go to sleep'], ['V', 'see yourself from behind'], ['Esc', 'pause'],
+      ['1–9, 0, wheel', 'choose a block'], ['E', 'pet a cat, Tuzik or Koko'], ['M', 'big map'], ['F', 'get in a car or the plane / get out, go to sleep'], ['V', 'see yourself from behind'], ['G H J K', 'send a smiley to friends'], ['Esc', 'pause'],
     ],
     ctlTouch: [
       ['Left joystick', 'walk (push to the edge to run)'], ['Drag on the screen', 'look around'],
       ['⛏', 'hold to break a block / shoo a Gloom'], ['🧱', 'place a block'], ['⬆', 'jump / swim'],
-      ['🐾', 'pet a cat, Tuzik or Koko'], ['Blocks at the bottom', 'tap to choose'], ['👁', 'see yourself from behind'],
+      ['🐾', 'pet a cat, Tuzik or Koko'], ['Blocks at the bottom', 'tap to choose'], ['👁', 'see yourself from behind'], ['👋 ❤️ 👍 🎉', 'send a smiley when friends play with you'],
     ],
     hello: (n) => `Hi, ${n}!`,
     petHint: (c) => `Press E to pet ${c}`,
@@ -186,6 +188,8 @@ export const STRINGS = {
     androidSteps: ['If the game opened inside Viber or another messenger, tap ⋮ and choose “Open in browser” (Chrome).', 'In Chrome, tap ⋮ at the top right.', 'Choose “Install app” or “Add to Home screen”.', 'The Kotoblocks icon appears on your screen.'],
     feed: '🍲 Fill the bowls', fed: 'Dinner time! The cats, Tuzik and Koko run to their bowls.', ballTake: '⚽ Pick up the ball', ballThrow: '⚽ Throw the ball', fetched: (n) => `${n} brings the ball back!`,
     chestOpen: '🎁 Open the chest', chestFound: (n, t) => `Treasure! +3 ⭐ Chests found: ${n} of ${t}.`, chestAll: 'Hooray! You found all the treasure! +3 ⭐', kokoHooray: 'Treasure! Treasure!',
+    together: '🤝 Build together', togetherSub: 'Make a room and invite a friend', share: '📨 Share', shareText: (c) => `Come and build with me in Kotoblocks! Room ${c}`, linkCopied: 'Link copied. Send it to your friend.',
+    inviteTitle: (c) => `A friend invites you to build together! Room ${c}`, waitingFriend: (c) => `Room ${c}. Waiting for a friend...`, youSent: (e) => `You: ${e}`,
     stickersBtn: '🏅 Stickers', stickersTitle: 'My stickers', stickersCount: (n, t) => `Collected ${n} of ${t}`, newSticker: 'New sticker!', close: 'Close',
     stickers: {
       chest: ['Treasure hunter', 'Find your first chest'], allChests: ['Treasure king', 'Find every chest in one location'], gift: ['New Year magic', 'Open a present under the tree'], fireworks: ['Fireworks!', 'Launch a firework'],

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { B, BLOCKS, PLACEABLE, DROPS, SPECIAL } from './blocks.js';
 import { Fireworks } from './fireworks.js';
 import { World, moveBox, inWater, SIZE, HEIGHT, G, LOCATIONS } from './world.js';
-import { Net, newCode, cleanCode } from './net.js';
+import { Net, newCode, cleanCode, EMOTES } from './net.js';
 import { Traffic } from './vehicles.js';
 import { Crowd } from './people.js';
 import { makeAtlasCanvas, makeEmissiveCanvas, makeAtlasTexture, tileUV, blockIcon } from './textures.js';
@@ -277,6 +277,8 @@ class Game {
       if (e.code === 'KeyM') this.map.toggle();
       if (e.code === 'KeyV') this.toggleView();
       if (e.code === 'KeyF') this.toggleRide();
+      const emo = ['KeyG', 'KeyH', 'KeyJ', 'KeyK'].indexOf(e.code);
+      if (emo >= 0) this.emote(emo);
       if (e.code === 'Space' && this.riding) this.audio.honk(this.riding.kind === 'plane');
       if (e.code === 'Space') e.preventDefault();
     });
@@ -465,6 +467,11 @@ class Game {
     $('joinBtn').textContent = t.join;
     $('codeInput').placeholder = t.codePh;
     $('roomPause').textContent = this.net.active && this.net.isHost ? t.roomCode(this.net.code) : '';
+    $('shareBtn2').classList.toggle('hidden', !(this.net.active && this.net.isHost));
+    $('shareBtn2').textContent = $('inviteBtn').textContent = t.share;
+    $('togetherBtn').innerHTML = `<b>${t.together}</b><span>${t.togetherSub}</span>`;
+    $('inviteTitle').textContent = t.inviteTitle(cleanCode($('codeInput').value));
+    $('inviteJoin').textContent = t.join;
 
     if (!this.menuBound) {
       for (const l of LOCATIONS) $('loc-' + l).onclick = () => {
@@ -473,19 +480,27 @@ class Game {
         this.buildMenu();
       };
       const m = location.hash.match(/^#room-([A-Za-z0-9]{5})$/);
-      if (m) { $('codeInput').value = m[1].toUpperCase(); $('friendsBox').open = true; }
+      if (m) { $('codeInput').value = m[1].toUpperCase(); $('friendsBox').open = true; $('inviteBanner').classList.remove('hidden'); }
       if (document.documentElement.requestFullscreen) $('fsBtn').classList.add('can');
       $('fsBtn').onclick = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else this.fullscreen(); };
       document.addEventListener('fullscreenchange', () => this.buildMenu());
       $('maxSel').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; this.settings.maxPlayers = +b.dataset.n; this.saveSettings(); this.buildMenu(); };
       $('codeInput').addEventListener('input', (e) => { e.target.value = cleanCode(e.target.value); });
-      $('hostBtn').onclick = () => {
+      const host = (together) => {
         const code = newCode();
+        if (together) this.chosenMode = 'build';
         this.play(false);
+        if (together && this.mode !== 'build') { this.mode = 'build'; this.updateHotbar(); }
         this.net.host(code, this.settings.maxPlayers);
         this.updateHUD();
         this.toast(this.t.tellCode(code), 8);
       };
+      $('hostBtn').onclick = () => host(false);
+      $('togetherBtn').onclick = () => host(true);
+      $('inviteBtn').onclick = () => this.shareRoom();
+      $('shareBtn2').onclick = () => this.shareRoom();
+      $('inviteJoin').onclick = () => { $('inviteBanner').classList.add('hidden'); history.replaceState(null, '', location.pathname + location.search); $('friendsBox').open = true; $('joinBtn').click(); };
+      document.querySelectorAll('#emoBar button').forEach((b, i) => { b.onclick = (e) => { e.stopPropagation(); this.emote(i); }; b.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true }); });
       $('joinBtn').onclick = () => {
         const code = cleanCode($('codeInput').value);
         if (code.length !== 5) { $('netStatus').textContent = this.t.codeBad; return; }
@@ -610,6 +625,10 @@ class Game {
   updateHUD() {
     if (!this.player) return;
     this.stickers.check();
+    const hosting = this.net.active && this.net.isHost;
+    $('invite').classList.toggle('hidden', !(hosting && !this.net.friends));
+    if (hosting) $('inviteCode').textContent = this.t.waitingFriend(this.net.code);
+    $('emoBar').classList.toggle('hidden', !(this.net.active && this.net.friends));
     const hp = Math.max(0, Math.ceil(this.player.hp));
     $('hearts').innerHTML = this.mode === 'adventure' ? Array.from({ length: MAX_HP }, (_, i) => `<span class="${i < hp ? 'full' : ''}">♥</span>`).join('') : '';
     $('clock').textContent = this.isNight() ? '🌙' : '☀️';
@@ -738,6 +757,35 @@ class Game {
     this.fireworks.launch(x, y, z);
     if (share) this.net.send({ t: 'fw', x: +x.toFixed(1), y: +y.toFixed(1), z: +z.toFixed(1) });
     if (share && this.stickers) this.stickers.add('fireworks');
+  }
+
+  // ---------------- building together ----------------
+  shareRoom() {
+    if (!this.net.active) return;
+    const url = location.origin + location.pathname + '#room-' + this.net.code;
+    const t = this.t;
+    if (navigator.share) { navigator.share({ title: t.title || 'Kotoblocks', text: t.shareText(this.net.code), url }).catch(() => {}); return; }
+    const done = () => this.toast(t.linkCopied, 5);
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, () => this.toast(url, 8)); else this.toast(url, 8);
+  }
+
+  emote(i) {
+    if (!this.net.active || !this.net.friends || !EMOTES[i]) return;
+    const now = performance.now();
+    if (now - (this.emoT || 0) < 900) return;
+    this.emoT = now;
+    this.net.send({ t: 'emo', e: i });
+    this.toast(this.t.youSent(EMOTES[i]), 1.5);
+    this.audio.chirp();
+  }
+
+  // a friend's new block glows for a moment so you can see what they build
+  flashBlock(x, y, z) {
+    if (!this.flashGeo) this.flashGeo = new THREE.BoxGeometry(1.06, 1.06, 1.06);
+    const m = new THREE.Mesh(this.flashGeo, new THREE.MeshBasicMaterial({ color: '#b98cff', transparent: true, opacity: 0.55, depthWrite: false }));
+    m.position.set(x + 0.5, y + 0.5, z + 0.5);
+    this.scene.add(m);
+    (this.flashes ||= []).push({ m, life: 1 });
   }
 
   // ---------------- sleeping in the home ----------------
@@ -1097,6 +1145,7 @@ class Game {
     this.treasures?.update(dt);
     this.gifts?.update(dt);
     this.stickers.update(dt);
+    if (this.flashes) this.flashes = this.flashes.filter((f) => { f.life -= dt; f.m.material.opacity = Math.max(0, f.life * 0.55); f.m.scale.setScalar(1 + (1 - f.life) * 0.15); if (f.life > 0) return true; this.scene.remove(f.m); f.m.material.dispose(); return false; });
     this.snowfall?.update(dt, this.camera.position);
     const near = this.nearestCat(2.6);
     $('hint').textContent = near ? (this.isTouch ? `🐾 ${near.name}` : this.t.petHint(near.name)) : '';
