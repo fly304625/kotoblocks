@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { B, PLACEABLE } from './blocks.js';
 import { ROADS, LOTS, LOT_W, G } from './world.js';
 import { SHOP_HATS } from './outfit.js';
+import { DECOR } from './decor.js';
+const HOUSE_PRICE = 150;
 
 export const FURNITURE = { tv: 30, aquarium: 40, piano: 50, catTree: 25, lamp: 15, pictures: 10 };
 const TREATS_PRICE = 5;
@@ -71,6 +73,10 @@ export class Life {
   }
   owns(id) { return Array.isArray(this.extra.owned) && this.extra.owned.includes(id); }
   furniture() { return Object.keys(FURNITURE).filter((id) => this.owns(id)); }
+  decorInv() { return (this.extra.decor && typeof this.extra.decor === 'object') ? this.extra.decor : (this.extra.decor = {}); }
+  takeDecor(id) { const inv = this.decorInv(); if (!(inv[id] > 0)) return false; inv[id]--; this.store(); return true; }
+  giveDecor(id, n = 1) { const inv = this.decorInv(); inv[id] = (inv[id] || 0) + n; this.store(); }
+  houseAt(loc) { const h = this.extra.houses && this.extra.houses[loc]; return Array.isArray(h) && h.length === 3 && h.every(Number.isFinite) ? h : null; }
   get treats() { return this.extra.treats || 0; }
   spend(n) { if (this.coins < n) return false; this.coins -= n; this.store(); this.game.updateHUD(); return true; }
 
@@ -93,8 +99,9 @@ export class Life {
     g.scene.add(grp);
     this.board = grp;
     this.boardPos = new THREE.Vector3(spot[0], spot[1], spot[2]);
+    this.houseSign();
   }
-  relabel() { if (this.signMat) { this.signMat.map.dispose(); this.signMat.map = boardTexture(this.game.t); } }
+  relabel() { if (this.signMat) { this.signMat.map.dispose(); this.signMat.map = boardTexture(this.game.t); } if (this.game.world) this.houseSign(); }
   freeSpot(x, z, y) {
     const w = this.game.world;
     for (let r = 0; r < 8; r++) for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
@@ -109,6 +116,7 @@ export class Life {
   disposeWorld() {
     this.stopJob(true);
     if (this.board) { this.game.scene.remove(this.board); this.board = null; }
+    if (this.sign) { this.game.scene.remove(this.sign); this.sign = null; }
   }
 
   action() {
@@ -177,12 +185,95 @@ export class Life {
   openShop(note) {
     const g = this.game, t = g.t;
     const opts = [
-      [t.shopClothes, () => this.shopList('hats')], [t.shopHome, () => this.shopList('home')],
+      [t.shopClothes, () => this.shopList('hats')], [t.shopHome, () => this.shopList('home')], [t.shopDecor, () => this.shopDecor()],
+      [this.houseAt(g.world.loc) ? `🏡 ${t.houseOwned}` : `🏡 ${t.houseBuy} <small>${HOUSE_PRICE} 🪙</small>`, this.houseAt(g.world.loc) || this.coins < HOUSE_PRICE ? null : () => this.buyHouse()],
       [`🍖 ${t.treatsBuy(TREATS_PRICE)} <small>${t.treatsHave(this.treats)}</small>`, () => this.buy('treats', TREATS_PRICE, 'treats')],
       [t.back, () => this.openBoard(), 'bye'],
     ];
     this.ui(t.shopTitle, note || t.coinsShop(this.coins), opts);
   }
+  shopDecor(note) {
+    const t = this.game.t, inv = this.decorInv();
+    const opts = Object.entries(DECOR).map(([id, price]) => [`${t.decor[id]} <small>${price} 🪙${inv[id] ? ' · ' + t.inBox(inv[id]) : ''}</small>`, this.coins >= price ? () => { if (!this.spend(price)) return; this.giveDecor(id); this.game.audio.coin(); this.game.stickers?.add('shopper'); this.shopDecor(t.decorBought); } : null]);
+    opts.push([t.back, () => this.openShop(), 'bye']);
+    this.ui(t.shopDecor, note || t.coinsShop(this.coins) + ' ' + t.decorHow, opts);
+  }
+
+  // your own house: built block by block next to the board, with a few things inside to start
+  buyHouse() {
+    const g = this.game, t = g.t, w = g.world, base = this.boardPos;
+    const W = 7, D = 6;
+    let at = null;
+    const ROADISH = new Set([B.ASPHALT, B.LINE_X, B.LINE_Z, B.ZEBRA_X, B.ZEBRA_Z, B.WATER]);
+    const CLEAR = new Set([B.AIR, B.LEAVES, B.LOG]);
+    const tryAt = (ox, oz) => {
+      const oy = w.groundNear(ox + 3, base.y + 2, oz + 3);
+      if (Math.abs(oy - base.y) > 3 || (w.loc === 'city' && oy !== Math.round(base.y))) return null;
+      for (let x = -1; x <= W; x++) for (let z = -1; z <= D; z++) {
+        const gy = w.groundNear(ox + x, oy + 1, oz + z);
+        if (gy > oy || gy < oy - (w.loc === 'city' ? 0 : 2) || ROADISH.has(w.get(ox + x, gy - 1, oz + z))) return null;
+        if (this.boardPos && Math.abs(ox + x + 0.5 - base.x) < 1.5 && Math.abs(oz + z + 0.5 - base.z) < 1.5) return null;
+        for (let y = 0; y < 6; y++) if (!CLEAR.has(w.get(ox + x, oy + y, oz + z))) return null;
+      }
+      const hi = w.homeInfo; if (hi && ox + W + 1 > hi.x0 - 2 && ox - 1 < hi.x0 + 19 && oz + D + 1 > hi.z0 - 2 && oz - 1 < hi.z0 + 12) return null;
+      return [ox, oy, oz];
+    };
+    const R = w.loc === 'city' ? 90 : 40, spots = [];
+    for (let dx = -R; dx <= R; dx += 2) for (let dz = -R; dz <= R; dz += 2) { const d = Math.hypot(dx, dz); if (d >= 5 && d <= R) spots.push([d, dx, dz]); }
+    spots.sort((a, b) => a[0] - b[0]);
+    for (const [, dx, dz] of spots) { at = tryAt(Math.floor(base.x + dx - 3), Math.floor(base.z + dz - 3)); if (at) break; }
+    if (!at) { this.openShop(t.houseNoRoom); return; }
+    if (!this.spend(HOUSE_PRICE)) { this.openShop(t.notEnough); return; }
+    this.extra.houses = { ...(this.extra.houses || {}), [w.loc]: at };
+    for (const id of ['sofa', 'bed', 'table', 'chair', 'chair', 'rug', 'plant']) this.giveDecor(id);
+    this.store();
+    this.closeUI();
+    const [ox, oy, oz] = at, cells = [];
+    for (let x = -1; x <= W; x++) for (let z = -1; z <= D; z++) {
+      for (let y = 0; y < 6; y++) if (w.get(ox + x, oy + y, oz + z) !== B.AIR) cells.push([x, y, z, B.AIR, true]);
+      for (let y = w.groundNear(ox + x, oy + 1, oz + z) - oy; y < 0; y++) cells.push([x, y, z, y === -1 && x >= 0 && x < W && z >= 0 && z < D ? B.PLANKS : B.DIRT]);
+    }
+    for (let x = 0; x < W; x++) for (let z = 0; z < D; z++) cells.push([x, -1, z, B.PLANKS]);
+    for (let y = 0; y < 3; y++) for (let x = 0; x < W; x++) for (let z = 0; z < D; z++) {
+      if (x > 0 && x < W - 1 && z > 0 && z < D - 1) continue;
+      let b = B.PLASTER;
+      if (z === 0 && (x === 3) && y < 2) b = B.DOOR;
+      else if (y === 1 && ((z === 0 || z === D - 1) && (x === 1 || x === 5) || (x === 0 || x === W - 1) && (z === 2 || z === 3))) b = B.GLASS;
+      cells.push([x, y, z, b]);
+    }
+    for (let x = -1; x <= W; x++) for (let z = -1; z <= D; z++) cells.push([x, 3, z, B.ROOF]);
+    for (let x = 1; x < W - 1; x++) for (let z = 1; z < D - 1; z++) cells.push([x, 4, z, B.ROOF]);
+    cells.push([3, 2, 3, B.AIR]); cells.push([3, 3, 3, B.LAMP]);
+    let i = 0;
+    const step = () => {
+      if (!g.world || g.world !== w) return;
+      for (let k = 0; k < 6 && i < cells.length; k++, i++) { const [x, y, z, b] = cells[i]; if (w.get(ox + x, oy + y, oz + z) !== b) g.setBlock(ox + x, oy + y, oz + z, b); }
+      g.audio.place();
+      if (i < cells.length) setTimeout(step, 60); else { this.houseSign(); g.audio.jingle(); g.toast(t.houseReady, 8); g.stickers?.add('homeOwner'); g.writeSave(); }
+    };
+    step();
+    g.toast(t.houseBuilding, 4);
+  }
+
+  houseSign() {
+    const g = this.game, h = this.houseAt(g.world.loc);
+    if (this.sign) { g.scene.remove(this.sign); this.sign = null; }
+    if (!h) return;
+    const c = document.createElement('canvas'); c.width = 256; c.height = 96;
+    const x = c.getContext('2d');
+    x.fillStyle = '#fff3c4'; x.fillRect(0, 0, 256, 96); x.strokeStyle = '#8a5a2b'; x.lineWidth = 8; x.strokeRect(4, 4, 248, 88);
+    x.fillStyle = '#5c4033'; x.textAlign = 'center'; x.font = '900 30px sans-serif';
+    x.fillText(g.t.houseSign(g.settings.name || ''), 128, 60);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const grp = new THREE.Group();
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.2, 0.12), new THREE.MeshLambertMaterial({ color: '#7a4a24' })); post.position.y = 0.6; grp.add(post);
+    const m = new THREE.MeshBasicMaterial({ map: tex });
+    const board = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.45, 0.06), [m, m, m, m, m, m]); board.position.y = 1.35; grp.add(board);
+    grp.position.set(h[0] + 1.5, h[1], h[2] - 1.3);
+    g.scene.add(grp);
+    this.sign = grp;
+  }
+
   shopList(kind, note) {
     const g = this.game, t = g.t;
     const list = kind === 'hats' ? SHOP_HATS : FURNITURE;
@@ -396,6 +487,7 @@ export class Life {
     if (j && j.id === 'mail') for (const r of j.targets) if (!r.done) out.push({ x: r.p.pos.x, z: r.p.pos.z, kind: 'goal', icon: '📩' });
     if (j && j.id === 'bus') { const s = j.stops[j.next]; if (s) out.push({ x: s.x, z: s.z, kind: 'goal', icon: '🚏' }); }
     if (j && j.id === 'builder') out.push({ x: j.origin[0] + 1.5, z: j.origin[2] + 1.5, kind: 'goal', icon: '🏗️' });
+    const h = this.game.world && this.houseAt(this.game.world.loc); if (h) out.push({ x: h[0] + 3.5, z: h[2] + 3, kind: 'goal', icon: '🏡' });
     return out;
   }
 

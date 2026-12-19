@@ -8,6 +8,7 @@ import { Traffic } from './vehicles.js';
 import { Crowd, Villagers } from './people.js';
 import { Friends } from './friends.js';
 import { Life } from './life.js';
+import { Decor } from './decor.js';
 import { makeAtlasCanvas, makeEmissiveCanvas, makeAtlasTexture, tileUV, blockIcon } from './textures.js';
 import { Cat, CAT_DEFS, Parrot } from './cats.js';
 import { Gloom } from './glooms.js';
@@ -99,6 +100,7 @@ class Game {
     this.life = new Life(this);
     this.specialBlocks = SPECIAL;
     this.actionProviders = [
+      () => (this.decor && this.decor.placing ? this.decor.action() : null),
       () => { const r = this.rides && this.rides.nearest(this.player.pos, 2.2); return r ? [r.kind === 'plane' ? this.t.ridePlane : this.t.rideCar, () => this.enterRide(r)] : null; },
       () => (this.treasures ? this.treasures.action() : null),
       () => (this.gifts ? this.gifts.action() : null),
@@ -107,6 +109,7 @@ class Game {
       () => (this.petPlay ? this.petPlay.action() : null),
       () => (this.world ? this.life.action() : null),
       () => (this.friends ? this.friends.action() : null),
+      () => (this.decor ? this.decor.action() : null),
       () => (this.home && this.home.nearBed(this.player.pos) ? [this.t.sleep, () => this.sleep()] : null),
     ];
     this.setupInstall();
@@ -164,6 +167,7 @@ class Game {
     this.snowfall = loc === 'snow' || season ? new Snowfall(this.scene) : null;
     this.friends = new Friends(this, (this.crowd || this.villagers).people, sv && sv.npc);
     this.life.setupWorld();
+    this.decor = new Decor(this, sv && sv.decor);
     this.gifts = season && this.world.homeInfo ? new Gifts(this, sv && sv.gifts) : null;
     this.buildMe();
     this.stickers.visit(loc);
@@ -189,6 +193,7 @@ class Game {
     if (this.me) { this.scene.remove(this.me.g); this.me = null; }
     this.friends?.dispose(); this.friends = null;
     this.life.disposeWorld();
+    this.decor?.dispose(); this.decor = null;
     this.crowd?.dispose();
     this.villagers?.dispose(); this.villagers = null;
     this.scene.remove(this.outskirts);
@@ -202,7 +207,7 @@ class Game {
     const save = this.saves[loc] = {
       kind: loc, seed: this.world.seed, mode: this.mode, edits: [...this.world.edits],
       player: { x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, pitch: p.pitch, hp: p.hp },
-      inventory: this.inventory, time: this.time, stars: this.stars, bed: this.bedSet ? this.spawn.toArray() : undefined, chests: this.treasures ? [...this.treasures.opened] : [], gifts: this.gifts ? this.gifts.toSave() : undefined, npc: this.friends ? this.friends.toSave() : undefined,
+      inventory: this.inventory, time: this.time, stars: this.stars, bed: this.bedSet ? this.spawn.toArray() : undefined, chests: this.treasures ? [...this.treasures.opened] : [], gifts: this.gifts ? this.gifts.toSave() : undefined, npc: this.friends ? this.friends.toSave() : undefined, decor: this.decor ? this.decor.toSave() : undefined,
     };
     try { localStorage.setItem(saveKey(loc), JSON.stringify(save)); } catch (e) { console.warn('save failed', e); }
   }
@@ -291,6 +296,8 @@ class Game {
       if (e.code === 'KeyM') this.map.toggle();
       if (e.code === 'KeyV') this.toggleView();
       if (e.code === 'KeyF') this.toggleRide();
+      if (e.code === 'KeyR' && this.decor) { if (this.decor.placing) this.decor.rotate(); else if (!this.riding) this.decor.open(); }
+      if (e.code === 'KeyX' && this.decor) this.decor.cancel();
       const emo = ['KeyG', 'KeyH', 'KeyJ', 'KeyK'].indexOf(e.code);
       if (emo >= 0) this.emote(emo);
       if (e.code === 'Space' && this.riding) this.audio.honk(this.riding.kind === 'plane');
@@ -421,6 +428,9 @@ class Game {
     };
     hold('btnJump', () => { if (this.riding) this.audio.honk(this.riding.kind === 'plane'); else this.touch.jump = true; }, () => (this.touch.jump = false));
     hold('btnView', () => this.toggleView());
+    hold('btnDecor', () => { if (this.decor && !this.riding) this.decor.open(); });
+    hold('decoRot', () => this.decor?.rotate());
+    hold('decoX', () => this.decor?.cancel());
     $('rideBtn').addEventListener('pointerdown', (e) => e.stopPropagation());
     $('rideBtn').addEventListener('click', (e) => { e.stopPropagation(); this.audio.ensure(); this.toggleRide(); });
     hold('btnBreak', () => { this.mouse.left = true; this.onLeftDown(); }, () => { this.mouse.left = false; this.breakProgress = 0; });
@@ -644,6 +654,7 @@ class Game {
 
   pause() {
     this.map.toggle(false);
+    this.decor?.cancel();
     this.playing = false;
     this.keys.clear();
     this.mouse.left = this.mouse.right = false;
@@ -1212,6 +1223,7 @@ class Game {
     if (this.villagers) this.villagers.update(dt, this);
     this.life.update(dt);
     this.home?.update(dt);
+    this.decor?.update(dt);
     if (this.friends) { this.friends.update(dt); const st = this.friends.status() || this.life.status(); if ($('playStatus').textContent !== st) $('playStatus').textContent = st; }
     if (this.traffic) {
       const r = this.riding, carPts = r && r.kind === 'car' ? [-1, 1].map((k) => ({ pos: r.pos.clone().addScaledVector(r.fwd, k * r.half), isPlayer: true })) : [];
