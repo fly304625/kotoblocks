@@ -43,7 +43,7 @@ Snow always falls in the snowy mountains. From 1 December to 19 January it snows
 Under the tree there are five presents a day: a fireworks show, a festive hat, stars, a hug from your pets and a bag of magic blocks. Walk up to the tree and press **F** (or tap **Open a present**). New presents appear the next day.
 
 ### Sticker book
-Little achievements turn into stickers: the first treasure, the first flight, feeding the pets, sleeping at home, 100 blocks built and more, 26 in all. Open **Stickers** in the menu or the pause screen to see which ones you have and how to get the rest. They are kept only on this device.
+Little achievements turn into stickers: the first treasure, the first flight, feeding the pets, sleeping at home, 100 blocks built and more, 28 in all. Open **Stickers** in the menu or the pause screen to see which ones you have and how to get the rest. They are kept only on this device.
 
 ### Backup
 Everything is saved on the device by itself. To move your worlds to another phone or keep them safe if the browser data is cleared, open **💾 Backup** in the menu and press **Save to file**.
@@ -63,6 +63,9 @@ You can also buy **your own house** (150 🪙): it is built block by block near 
 
 ### Animal shelter
 Near the board (🐾 on the map) there is a little shelter with four animals waiting for a family. Feed them, wash them and play with them; when one is happy, find the family that suits it best (a puppy for the family who loves running, a bunny for the one with a carrot garden...). The family thanks you with 10 🪙, and a new little one arrives.
+
+### Garden and hens
+The garden (🥕 on the map) has six beds and a hen house. Buy seeds (carrots, tomatoes, strawberries, a sunflower, a pumpkin), plant them, water them and wait: plants keep growing even while you are away. Harvest them, collect the eggs, and sell everything at the **Market** on the board.
 
 ### Install
 Press **📲 Install the game** in the menu to put the game on your home screen like an app. It then opens full screen and also works without internet (playing with friends needs internet).
@@ -168,7 +171,7 @@ not affiliated with any other game or company.
 Під ялинкою щодня п'ять подарунків: святковий салют, святкова шапка, зірочки, обійми улюбленців і набір чарівних блоків. Підійди до ялинки й натисни **F** (або торкнись **Відкрити подарунок**). Наступного дня з'являються нові.
 
 ### Наліпки
-За маленькі досягнення дають наліпки: перший скарб, перший політ, нагодовані улюбленці, сон удома, 100 поставлених блоків і ще багато, всього 26. Відкрий **Наліпки** в меню або на паузі, щоб побачити зібрані й дізнатися, як отримати інші. Вони зберігаються лише на цьому пристрої.
+За маленькі досягнення дають наліпки: перший скарб, перший політ, нагодовані улюбленці, сон удома, 100 поставлених блоків і ще багато, всього 28. Відкрий **Наліпки** в меню або на паузі, щоб побачити зібрані й дізнатися, як отримати інші. Вони зберігаються лише на цьому пристрої.
 
 ### Резервна копія
 Усе зберігається на пристрої саме. Щоб перенести світи на інший телефон або не втратити їх, якщо очистити дані браузера, відкрий у меню **💾 Резервна копія** і натисни **Зберегти у файл**.
@@ -188,6 +191,9 @@ not affiliated with any other game or company.
 
 ### Притулок для тварин
 Біля дошки (🐾 на карті) є маленький притулок, де четверо малюків чекають на родину. Нагодуй, помий і пограйся з ними, а коли малюк щасливий, знайди родину, яка йому найкраще підходить (цуценя для родини, що любить бігати, кролик для родини з городом...). Родина дякує 10 🪙, а в притулок приходить новий малюк.
+
+### Город і курочки
+На городі (🥕 на карті) шість грядок і курник. Купи насіння (морква, помідори, полуниця, соняшник, гарбуз), посади, полий і чекай: рослини ростуть, навіть коли тебе немає в грі. Збери врожай і яйця, а потім продай усе на **Ринку** на дошці.
 
 ### Встановлення
 Кнопка **📲 Встановити гру** в меню додає гру на головний екран, як застосунок. Тоді вона відкривається на весь екран і працює навіть без інтернету (для гри з друзями інтернет потрібен).

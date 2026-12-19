@@ -6,6 +6,7 @@ import { ROADS, LOTS, LOT_W, G } from './world.js';
 import { SHOP_HATS } from './outfit.js';
 import { DECOR } from './decor.js';
 import { Shelter } from './shelter.js';
+import { Farm, CROPS, EGG_PRICE } from './farm.js';
 const HOUSE_PRICE = 150;
 
 export const FURNITURE = { tv: 30, aquarium: 40, piano: 50, catTree: 25, lamp: 15, pictures: 10 };
@@ -101,11 +102,15 @@ export class Life {
     this.board = grp;
     this.boardPos = new THREE.Vector3(spot[0], spot[1], spot[2]);
     this.houseSign();
+    this.reserved = [];
     this.shelter = new Shelter(g);
     const c = (w.loc === 'city' && this.flatArea(7, 14, new THREE.Vector3(LOTS[2] + 12.5, G + 1, LOTS[1] + 12.5))) || this.flatArea(7, w.loc === 'city' ? 90 : 60);
-    if (c) this.shelter.setup(new THREE.Vector3(c[0], c[1], c[2]));
+    if (c) { this.shelter.setup(new THREE.Vector3(c[0], c[1], c[2])); this.reserved.push({ x: c[0], z: c[2], r: 4.5 }); }
+    this.farm = new Farm(g, w.loc);
+    const f = this.flatArea(9, w.loc === 'city' ? 90 : 60);
+    if (f) { this.farm.setup(new THREE.Vector3(f[0], f[1], f[2] - 0.6)); this.reserved.push({ x: f[0], z: f[2], r: 5.5 }); }
   }
-  relabel() { if (this.signMat) { this.signMat.map.dispose(); this.signMat.map = boardTexture(this.game.t); } if (this.game.world) this.houseSign(); this.shelter?.relabel(); }
+  relabel() { if (this.signMat) { this.signMat.map.dispose(); this.signMat.map = boardTexture(this.game.t); } if (this.game.world) this.houseSign(); this.shelter?.relabel(); this.farm?.relabel(); }
   // a flat open square of `n` blocks near the board, for things made of models (not blocks)
   flatArea(n, R, from) {
     const w = this.game.world, base = from || this.boardPos, h = (n - 1) / 2;
@@ -120,6 +125,7 @@ export class Life {
       if (Math.abs(y - base.y) > 3) continue;
       if (Math.abs(cx - this.boardPos.x) < h + 2 && Math.abs(cz - this.boardPos.z) < h + 2) continue;
       if (rides.some((r) => Math.hypot(r.pos.x - cx, r.pos.z - cz) < h + 6)) continue;
+      if ((this.reserved || []).some((r) => Math.hypot(r.x - cx, r.z - cz) < r.r + h + 1.5)) continue;
       if (house && cx + h + 1 > house[0] - 1 && cx - h - 1 < house[0] + 8 && cz + h + 1 > house[2] - 2 && cz - h - 1 < house[2] + 7) continue;
       if (hi && cx + h > hi.x0 - 2 && cx - h < hi.x0 + 21 && cz + h > hi.z0 - 2 && cz - h < hi.z0 + 12) continue;
       let ok = true;
@@ -149,6 +155,7 @@ export class Life {
     if (this.board) { this.game.scene.remove(this.board); this.board = null; }
     if (this.sign) { this.game.scene.remove(this.sign); this.sign = null; }
     this.shelter?.dispose(); this.shelter = null;
+    this.farm?.dispose(); this.farm = null;
   }
 
   action() {
@@ -158,7 +165,7 @@ export class Life {
     if (j && j.id === 'mail') {
       for (const r of j.targets) if (!r.done && Math.hypot(r.p.pos.x - p.x, r.p.pos.z - p.z) < 2.3) return [t.mailGive(g.friends.name(r.p)), () => this.deliver(r)];
     }
-    const sh = this.shelter && this.shelter.action(); if (sh) return sh;
+    const sh = (this.shelter && this.shelter.action()) || (this.farm && this.farm.action()); if (sh) return sh;
     if (this.treats > 0 && !g.riding) { const c = g.nearestCat(2.2); if (c) return [t.treatGive(c.name), () => this.giveTreat(c)]; }
     if (this.boardPos && !g.riding && Math.hypot(this.boardPos.x - p.x, this.boardPos.z - p.z) < 2.6) return [t.boardOpen, () => this.openBoard()];
     return null;
@@ -203,6 +210,7 @@ export class Life {
     });
     opts.push([t.schoolOpen, () => this.openSchool(), 'school']);
     opts.push([t.shopOpen, () => this.openShop(), 'shop']);
+    opts.push([t.marketOpen, () => this.openMarket(), 'shop']);
     opts.push([t.close, () => this.closeUI(), 'bye']);
     this.ui(t.boardTitle, t.coinsHave(this.coins), opts);
   }
@@ -212,6 +220,18 @@ export class Life {
     const opts = COURSES.map((c) => [`${c.icon} ${t.courses[c.id][0]} <small>${this.diplomas.has(c.id) ? t.courseDone : t.courseOpens(t.jobs[JOBS.find((j) => j.needs === c.id).id][0])}</small>`, () => this.quiz(c.id)]);
     opts.push([t.back, () => this.openBoard(), 'bye']);
     this.ui(t.schoolTitle, t.schoolInfo, opts);
+  }
+
+  // ---------- the market: sell what the garden and the hens gave ----------
+  openMarket(note) {
+    const g = this.game, t = g.t, crops = (this.extra.crops && typeof this.extra.crops === 'object') ? this.extra.crops : {};
+    const price = (id) => (id === 'egg' ? EGG_PRICE : CROPS[id].price);
+    const ids = [...Object.keys(CROPS), 'egg'].filter((id) => crops[id] > 0);
+    const sell = (list) => { let sum = 0; for (const id of list) { sum += crops[id] * price(id); crops[id] = 0; } if (sum) { this.pay(sum); g.stickers?.add('market'); } this.openMarket(sum ? t.marketSold(sum) : ''); };
+    const opts = ids.map((id) => [`${id === 'egg' ? '🥚' : CROPS[id].icon} ${t.cropNames[id]} × ${crops[id]} <small>${t.marketEach(price(id))}</small>`, () => sell([id])]);
+    if (ids.length > 1) opts.push([t.marketAll, () => sell(ids)]);
+    opts.push([t.back, () => this.openBoard(), 'bye']);
+    this.ui(t.marketTitle, note || (ids.length ? t.marketInfo : t.marketEmpty), opts);
   }
 
   // ---------- the shop ----------
@@ -248,7 +268,7 @@ export class Life {
         if (this.boardPos && Math.abs(ox + x + 0.5 - base.x) < 1.5 && Math.abs(oz + z + 0.5 - base.z) < 1.5) return null;
         for (let y = 0; y < 6; y++) if (!CLEAR.has(w.get(ox + x, oy + y, oz + z))) return null;
       }
-      const sc = this.shelter && this.shelter.center; if (sc && ox + W + 1 > sc.x - 4.5 && ox - 1 < sc.x + 4.5 && oz + D + 1 > sc.z - 4.5 && oz - 1 < sc.z + 5) return null;
+      if ((this.reserved || []).some((r) => ox + W + 1 > r.x - r.r && ox - 1 < r.x + r.r && oz + D + 1 > r.z - r.r && oz - 1 < r.z + r.r)) return null;
       const hi = w.homeInfo; if (hi && ox + W + 1 > hi.x0 - 2 && ox - 1 < hi.x0 + 19 && oz + D + 1 > hi.z0 - 2 && oz - 1 < hi.z0 + 12) return null;
       return [ox, oy, oz];
     };
@@ -478,6 +498,7 @@ export class Life {
 
   update(dt) {
     this.shelter?.update(dt);
+    this.farm?.update(dt);
     const j = this.job, g = this.game;
     if (!j) return;
     const t = g.t;
@@ -523,6 +544,7 @@ export class Life {
     if (j && j.id === 'bus') { const s = j.stops[j.next]; if (s) out.push({ x: s.x, z: s.z, kind: 'goal', icon: '🚏' }); }
     if (j && j.id === 'builder') out.push({ x: j.origin[0] + 1.5, z: j.origin[2] + 1.5, kind: 'goal', icon: '🏗️' });
     if (this.shelter) out.push(...this.shelter.markers());
+    if (this.farm) out.push(...this.farm.markers());
     const h = this.game.world && this.houseAt(this.game.world.loc); if (h) out.push({ x: h[0] + 3.5, z: h[2] + 3, kind: 'goal', icon: '🏡' });
     return out;
   }
