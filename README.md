@@ -43,7 +43,7 @@ Snow always falls in the snowy mountains. From 1 December to 19 January it snows
 Under the tree there are five presents a day: a fireworks show, a festive hat, stars, a hug from your pets and a bag of magic blocks. Walk up to the tree and press **F** (or tap **Open a present**). New presents appear the next day.
 
 ### Sticker book
-Little achievements turn into stickers: the first treasure, the first flight, feeding the pets, sleeping at home, 100 blocks built and more, 33 in all. Open **Stickers** in the menu or the pause screen to see which ones you have and how to get the rest. They are kept only on this device.
+Little achievements turn into stickers: the first treasure, the first flight, feeding the pets, sleeping at home, 100 blocks built and more, 35 in all. Open **Stickers** in the menu or the pause screen to see which ones you have and how to get the rest. They are kept only on this device.
 
 ### Backup
 Everything is saved on the device by itself. To move your worlds to another phone or keep them safe if the browser data is cleared, open **💾 Backup** in the menu and press **Save to file**.
@@ -75,6 +75,11 @@ Every other game day there is a festival with a fair: on the central square in t
 
 ### Good deeds
 Now and then someone nearby waves with 🙋 over their head: they need a hand. Find their lost keys or glasses, bring back a runaway puppy, kitten or bunny, pick up litter or water drooping flowers. Helping is not paid in coins: you get thanks, stars and a closer friendship.
+
+### Maths homework
+In the School (board 💼) there is daily maths homework: 8 tasks typed on a number pad, with sums, take-aways, missing numbers, times tables, division and little story problems with the cats and Koko. The tasks get harder after a run of right answers and easier after a miss. Today's homework gives 10 coins and 3 stars; you can do more just for practice.
+
+For grown-ups: in the menu, **For grown-ups** can turn on **Homework first**. Then each day the game starts with the homework and play begins once it is done. Turning it off asks a grown-up multiplication.
 
 ### Install
 Press **📲 Install the game** in the menu to put the game on your home screen like an app. It then opens full screen and also works without internet (playing with friends needs internet).
@@ -180,7 +185,7 @@ not affiliated with any other game or company.
 Під ялинкою щодня п'ять подарунків: святковий салют, святкова шапка, зірочки, обійми улюбленців і набір чарівних блоків. Підійди до ялинки й натисни **F** (або торкнись **Відкрити подарунок**). Наступного дня з'являються нові.
 
 ### Наліпки
-За маленькі досягнення дають наліпки: перший скарб, перший політ, нагодовані улюбленці, сон удома, 100 поставлених блоків і ще багато, всього 33. Відкрий **Наліпки** в меню або на паузі, щоб побачити зібрані й дізнатися, як отримати інші. Вони зберігаються лише на цьому пристрої.
+За маленькі досягнення дають наліпки: перший скарб, перший політ, нагодовані улюбленці, сон удома, 100 поставлених блоків і ще багато, всього 35. Відкрий **Наліпки** в меню або на паузі, щоб побачити зібрані й дізнатися, як отримати інші. Вони зберігаються лише на цьому пристрої.
 
 ### Резервна копія
 Усе зберігається на пристрої саме. Щоб перенести світи на інший телефон або не втратити їх, якщо очистити дані браузера, відкрий у меню **💾 Резервна копія** і натисни **Зберегти у файл**.
@@ -212,6 +217,11 @@ not affiliated with any other game or company.
 
 ### Добрі справи
 Час від часу хтось поруч махає рукою, а над ним 🙋: йому потрібна допомога. Знайти загублені ключі чи окуляри, привести цуценя, кошеня чи кроленя, яке втекло, прибрати сміття або полити зів'ялі квіти. За допомогу не платять монетами: дякують, дарують зірочки, і дружба міцнішає.
+
+### Домашка з математики
+У Школі (дошка 💼) щодня є домашка з математики: 8 завдань, відповідь набирається на цифрах. Додавання й віднімання, пропущені числа, таблиця множення, ділення і маленькі задачі про котів і Коко. Після кількох правильних відповідей поспіль задачки стають складнішими, після помилки легшими. За сьогоднішню домашку 10 монет і 3 зірочки, а ще можна порозв'язувати для тренування.
+
+Для батьків: у меню в розділі **Для дорослих** можна увімкнути **Спершу домашка**. Тоді щодня гра починається з домашки, і грати можна, коли її зроблено. Щоб вимкнути, треба розв'язати приклад для дорослих.
 
 ### Встановлення
 Кнопка **📲 Встановити гру** в меню додає гру на головний екран, як застосунок. Тоді вона відкривається на весь екран і працює навіть без інтернету (для гри з друзями інтернет потрібен).

@@ -264,6 +264,16 @@ body.touch #emoBar kbd { display: none; }
 @media (orientation: landscape) and (max-height: 430px) { .together span { display: none; } .together b { font-size: 15px; } .menucard .together { display: inline-flex; width: auto; min-height: 0; padding: 6px 12px; margin: 0 1px 4px; vertical-align: top; } }
 
 .backup { background: #eef6ff; }
+.parent { background: #f3ecff; }
+.parent .row { justify-content: center; gap: 8px; align-items: center; }
+.parent input { width: 80px; font-size: 18px; text-align: center; }
+.lifecard .hwdots { text-align: center; font-size: 18px; letter-spacing: 2px; margin-bottom: 6px; }
+.lifecard .hwq { text-align: center; font-size: 30px; }
+.lifecard .hwans { text-align: center; font-size: 34px; font-weight: 900; min-height: 44px; background: #fff; border: 3px solid #b8c4dc; border-radius: 14px; width: 160px; margin: 0 auto 10px; }
+.lifecard .hwpad { display: grid; grid-template-columns: repeat(3, 72px); gap: 8px; justify-content: center; margin-bottom: 8px; }
+.lifecard .hwpad button { font-size: 24px; padding: 8px 0; margin: 0; }
+.lifecard .hwpad button.ok { background: #7be08f; }
+@media (max-height: 480px) { .lifecard .hwq { font-size: 22px; margin-bottom: 4px; } .lifecard .hwans { font-size: 24px; min-height: 32px; margin-bottom: 4px; } .lifecard .hwpad { grid-template-columns: repeat(6, 56px); gap: 5px; } .lifecard .hwpad button { font-size: 18px; padding: 4px 0; } }
 .backup .row { flex-wrap: wrap; justify-content: center; }
 
 /* talking with people */

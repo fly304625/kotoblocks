@@ -10,6 +10,7 @@ import { Farm, CROPS, EGG_PRICE } from './farm.js';
 import { Cafe, CAFE_PRICE } from './cafe.js';
 import { Fair } from './fair.js';
 import { Deeds } from './deeds.js';
+import { Homework } from './homework.js';
 const HOUSE_PRICE = 150;
 
 export const FURNITURE = { tv: 30, aquarium: 40, piano: 50, catTree: 25, lamp: 15, pictures: 10 };
@@ -65,6 +66,7 @@ export class Life {
     this.diplomas = new Set((Array.isArray(s.diplomas) ? s.diplomas : []).filter((d) => COURSES.some((c) => c.id === d)));
     this.extra = s.extra && typeof s.extra === 'object' ? s.extra : {}; // room for the shop and the home later
     this.job = null;
+    this.hw = new Homework(this);
   }
   store() { try { localStorage.setItem(KEY, JSON.stringify({ coins: this.coins, diplomas: [...this.diplomas], extra: this.extra })); } catch (e) { /* storage blocked */ } }
 
@@ -225,6 +227,7 @@ export class Life {
   // ---------- the menus on the board ----------
   ui(title, info, opts, body = '') {
     const g = this.game;
+    this.keyHook = null;
     if (!g.talking) g.openUI((code) => this.key(code));
     $('lifeTitle').textContent = title;
     $('lifeInfo').textContent = info;
@@ -241,12 +244,14 @@ export class Life {
     $('life').classList.remove('hidden');
   }
   key(code) {
+    if (this.keyHook) { this.keyHook(code); return; }
     if (code === 'Escape') { this.closeUI(true); return; }
     const n = code.startsWith('Digit') ? Number(code.slice(5)) - 1 : -1;
     if (n >= 0 && this.opts[n] && this.opts[n][1]) this.opts[n][1]();
   }
   closeUI(esc) {
     clearInterval(this.timer); this.timer = null;
+    this.keyHook = null;
     $('life').classList.add('hidden');
     this.game.closeUI(esc);
   }
@@ -269,6 +274,7 @@ export class Life {
   openSchool() {
     const t = this.game.t;
     const opts = COURSES.map((c) => [`${c.icon} ${t.courses[c.id][0]} <small>${this.diplomas.has(c.id) ? t.courseDone : t.courseOpens(t.jobs[JOBS.find((j) => j.needs === c.id).id][0])}</small>`, () => this.quiz(c.id)]);
+    opts.unshift([`📝 ${t.hwTitle} <small>${this.hw.doneToday ? t.hwDoneToday : t.hwWaiting}</small>`, () => this.hw.start(false), 'school']);
     opts.push([t.back, () => this.openBoard(), 'bye']);
     this.ui(t.schoolTitle, t.schoolInfo, opts);
   }
@@ -560,6 +566,8 @@ export class Life {
   }
 
   update(dt) {
+    const hr = this.hw.run;
+    if (hr && hr.forced && $('life').classList.contains('hidden')) { this.game.talking = false; this.hw.show(); } // back from pause: homework first
     this.shelter?.update(dt);
     this.farm?.update(dt);
     this.cafe?.update(dt);

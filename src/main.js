@@ -38,7 +38,7 @@ class Game {
   constructor() {
     this.audio = new Audio();
     const navLang = (navigator.languages || [navigator.language || 'en']).some((l) => /^(uk|ru|be)\b/i.test(l)) ? 'uk' : 'en';
-    this.settings = Object.assign({ name: '', lang: navLang, sound: true, loc: 'city', maxPlayers: 4 }, readJSON(SETTINGS_KEY));
+    this.settings = Object.assign({ name: '', lang: navLang, sound: true, loc: 'city', maxPlayers: 4, hwGate: false }, readJSON(SETTINGS_KEY));
     this.settings.outfit = cleanOutfit(this.settings.outfit, randomOutfit());
     if (!LOCATIONS.includes(this.settings.loc)) this.settings.loc = 'city';
     this.audio.muted = !this.settings.sound;
@@ -491,6 +491,8 @@ class Game {
     $('heroBtn2').textContent = t.hero;
     $('backupTitle').textContent = t.backupTitle; $('backupHint').textContent = t.backupHint;
     $('backupSave').textContent = t.backupSave; $('backupLoad').textContent = t.backupLoad;
+    $('parentTitle').textContent = t.parentTitle; $('parentHint').textContent = t.parentHint;
+    $('hwGateBtn').textContent = this.settings.hwGate ? t.hwGateOn : t.hwGateOff;
     $('stickersBtn').textContent = $('stickersBtn2').textContent = t.stickersBtn;
     $('controlsTitle').textContent = t.controls;
     $('controlsList').innerHTML = (this.isTouch ? t.ctlTouch : t.ctl).map(([k, v]) => `<li><kbd>${k}</kbd> ${v}</li>`).join('');
@@ -567,6 +569,20 @@ class Game {
       $('langBtn').onclick = () => { this.settings.lang = this.settings.lang === 'uk' ? 'en' : 'uk'; this.saveSettings(); this.friends?.relabel(); this.life.relabel(); this.buildMenu(); };
       $('soundBtn').onclick = () => { this.settings.sound = !this.settings.sound; this.audio.muted = !this.settings.sound; this.saveSettings(); this.buildMenu(); };
       $('playBtn').onclick = () => this.play(false);
+      // grown-ups: homework before play. Turning it on is free, turning it off asks a grown-up sum
+      $('hwGateBtn').onclick = () => {
+        if (!this.settings.hwGate) { this.settings.hwGate = true; this.saveSettings(); $('parentStatus').textContent = this.t.hwGateSaved; this.buildMenu(); return; }
+        const a = 12 + Math.floor(Math.random() * 30), b = 3 + Math.floor(Math.random() * 6);
+        this.parentAns = a * b;
+        $('parentQ').textContent = this.t.parentQ(a, b); $('parentA').value = ''; $('parentCheck').classList.remove('hidden'); $('parentA').focus();
+      };
+      const parentOk = () => {
+        if (Number($('parentA').value) === this.parentAns) { this.settings.hwGate = false; this.saveSettings(); $('parentStatus').textContent = this.t.hwGateOffDone; }
+        else $('parentStatus').textContent = this.t.parentWrong;
+        $('parentCheck').classList.add('hidden'); this.buildMenu();
+      };
+      $('parentOk').onclick = parentOk;
+      $('parentA').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') parentOk(); });
       $('installBtn').onclick = async () => {
         if (this.installEvent) { this.installEvent.prompt(); const r = await this.installEvent.userChoice.catch(() => null); if (r && r.outcome === 'accepted') this.installEvent = null; this.buildMenu(); }
         else { $('menu').classList.add('hidden'); $('iosTip').classList.remove('hidden'); }
@@ -650,6 +666,8 @@ class Game {
     this.playing = true;
     this.lock();
     this.updateHUD();
+    if (this.life.hw.needed()) this.life.hw.start(true); // a grown-up asked for homework before play
+    else if (!this.life.hw.doneToday && !this.guest) setTimeout(() => { if (this.world && !this.talking) this.toast(this.t.hwReminder, 6); }, 4000);
   }
 
   pause() {
