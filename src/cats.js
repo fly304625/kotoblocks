@@ -216,7 +216,17 @@ export class Cat {
       const d = g.pos.distanceTo(this.pos);
       if (d < best && g.pos.distanceTo(player.pos) < 12) { best = d; chase = g; }
     }
-    if (chase) { target = chase.pos; speed = 4.2; }
+    const task = this.task;
+    if (task) {
+      // something to do: eat from a bowl, fetch the ball, bring it back...
+      chase = null;
+      const tt = task.target;
+      if (Math.hypot(tt.x - this.pos.x, tt.z - this.pos.z) < (task.near || 0.7)) {
+        if (!task.arrived) { task.arrived = true; if (task.arrive) task.arrive(this); }
+        if (task.arrived && task.face) { const d = Math.atan2(task.face.x - this.pos.x, task.face.z - this.pos.z); let df = d - this.yaw; while (df > Math.PI) df -= Math.PI * 2; while (df < -Math.PI) df += Math.PI * 2; this.yaw += df * Math.min(1, dt * 6); }
+      } else { target = tt; speed = task.speed || 4.5; }
+    }
+    else if (chase) { target = chase.pos; speed = 4.2; }
     else if (distP > 3.5) {
       const a = this.index * 2.1 + 1;
       target = new THREE.Vector3(player.pos.x + Math.cos(a) * 1.8, 0, player.pos.z + Math.sin(a) * 1.8);
@@ -266,6 +276,7 @@ export class Cat {
     const t = performance.now() / 1000;
     this.tail.rotation.y = this.kind === 'dog' ? Math.sin(t * 14) * 0.6 : Math.sin(t * 2 + this.index) * 0.4;
     this.head.rotation.y = moving < 0.3 ? Math.sin(t * 0.7 + this.index * 3) * 0.4 : 0;
+    this.head.rotation.x = task && task.arrived && task.eat ? 0.5 + Math.sin(t * 12) * 0.25 : 0; // munching
     this.root.position.copy(this.pos);
     this.root.rotation.y = this.yaw;
     this.label.rotation.y = -this.yaw;
@@ -380,9 +391,15 @@ export class Parrot {
     const ground = world.groundNear(p.x + Math.cos(this.angle) * r, p.y, p.z + Math.sin(this.angle) * r);
     const tx = p.x + Math.cos(this.angle) * r, tz = p.z + Math.sin(this.angle) * r;
     const ty = Math.max(ground + 0.8, p.y + 1.85 + Math.sin(performance.now() / 600) * 0.15);
-    const k = Math.min(1, dt * (player.riding ? 6 : 3));
+    let k = Math.min(1, dt * (player.riding ? 6 : 3));
+    const task = this.task;
+    let tX = tx, tY = ty, tZ = tz;
+    if (task) {
+      tX = task.target.x; tY = task.target.y + 0.35; tZ = task.target.z; k = Math.min(1, dt * 2.5);
+      if (this.pos.distanceTo(task.target) < 0.9 && !task.arrived) { task.arrived = true; if (task.arrive) task.arrive(this); }
+    }
     const ox = this.pos.x, oz = this.pos.z;
-    this.pos.x += (tx - this.pos.x) * k; this.pos.y += (ty - this.pos.y) * k; this.pos.z += (tz - this.pos.z) * k;
+    this.pos.x += (tX - this.pos.x) * k; this.pos.y += (tY - this.pos.y) * k; this.pos.z += (tZ - this.pos.z) * k;
     const vx = this.pos.x - ox, vz = this.pos.z - oz;
     if (Math.hypot(vx, vz) > 0.002) {
       let diff = Math.atan2(vx, vz) - this.yaw;
@@ -390,8 +407,10 @@ export class Parrot {
       while (diff < -Math.PI) diff += Math.PI * 2;
       this.yaw += diff * Math.min(1, dt * 6);
     }
-    this.flap += dt * 18;
-    const a = Math.sin(this.flap) * 0.7;
+    const perched = task && task.arrived;
+    this.flap += dt * (perched ? 3 : 18);
+    const a = Math.sin(this.flap) * (perched ? 0.1 : 0.7);
+    if (perched && task.eat) this.head.rotation.x = 0.4 + Math.sin(performance.now() / 80) * 0.3; else this.head.rotation.x = 0;
     this.wings[0].rotation.z = a; this.wings[1].rotation.z = -a;
     this.head.rotation.y = Math.sin(performance.now() / 900) * 0.4;
     this.root.position.copy(this.pos);

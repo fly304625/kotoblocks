@@ -12,6 +12,7 @@ import { Audio } from './audio.js';
 import { GameMap } from './map.js';
 import { Wardrobe } from './wardrobe.js';
 import { Home } from './home.js';
+import { PetPlay } from './play.js';
 import { randomOutfit, cleanOutfit } from './outfit.js';
 import { buildFigure } from './people.js';
 import { Rides, PLANE } from './rides.js';
@@ -86,6 +87,11 @@ class Game {
 
     this.map = new GameMap(this);
     this.wardrobe = new Wardrobe(this);
+    this.actionProviders = [
+      () => { const r = this.rides && this.rides.nearest(this.player.pos, 2.2); return r ? [r.kind === 'plane' ? this.t.ridePlane : this.t.rideCar, () => this.enterRide(r)] : null; },
+      () => (this.petPlay ? this.petPlay.action() : null),
+      () => (this.home && this.home.nearBed(this.player.pos) ? [this.t.sleep, () => this.sleep()] : null),
+    ];
     this.setupInstall();
     this.bindInput();
     this.buildMenu();
@@ -133,6 +139,7 @@ class Game {
       return c;
     });
     this.map.build(this.world);
+    this.petPlay = new PetPlay(this);
     this.buildMe();
     this.saveTimer = 0;
     this.updateHotbar();
@@ -148,6 +155,7 @@ class Game {
     this.traffic?.dispose();
     if (this.riding) this.exitRide(true);
     this.rides?.dispose();
+    this.petPlay?.dispose(); this.petPlay = null;
     this.home?.dispose(); this.home = null;
     if (this.me) { this.scene.remove(this.me.g); this.me = null; }
     this.crowd?.dispose();
@@ -734,11 +742,14 @@ class Game {
   }
 
   // ---------------- cars and the plane ----------------
+  // F key / the big pink button: do whatever makes sense here (ride, sleep, feed, play...)
   toggleRide() {
-    if (!this.playing || !this.rides) return;
-    if (this.riding) { this.exitRide(); return; }
-    const r = this.rides.nearest(this.player.pos, 2.2);
-    if (!r) { if (this.home && this.home.nearBed(this.player.pos)) this.sleep(); return; }
+    if (!this.playing) return;
+    this.updateRideButton();
+    if (this.pillAct) this.pillAct();
+  }
+
+  enterRide(r) {
     this.riding = r; r.driver = true;
     this.player.riding = true;
     this.player.vel.set(0, 0, 0);
@@ -794,15 +805,20 @@ class Game {
     this.camera.lookAt(target.x, target.y + 0.6, target.z);
   }
 
+  // things you can do nearby; the first one that fits is shown on the button
+  findAction() {
+    const t = this.t, p = this.player;
+    if (this.riding) return [t.rideExit, () => this.exitRide()];
+    if (!this.world || p.dead || this.sleeping) return null;
+    for (const provider of this.actionProviders) { const a = provider(); if (a) return a; }
+    return null;
+  }
+
   updateRideButton() {
     const btn = $('rideBtn');
-    let label = '';
-    if (this.riding) label = this.t.rideExit;
-    else if (this.rides && !this.player.dead) {
-      const r = this.rides.nearest(this.player.pos, 2.2);
-      if (r) label = r.kind === 'plane' ? this.t.ridePlane : this.t.rideCar;
-      else if (this.home && !this.sleeping && this.home.nearBed(this.player.pos)) label = this.t.sleep;
-    }
+    const a = this.findAction();
+    this.pillAct = a ? a[1] : null;
+    let label = a ? a[0] : '';
     if (label && !this.isTouch) label += ' (F)';
     if (btn.textContent !== label) btn.textContent = label;
     btn.classList.toggle('hidden', !label);
@@ -999,6 +1015,7 @@ class Game {
 
     // cats
     for (const c of this.cats) c.update(dt, this.world, p, this.glooms, this);
+    this.petPlay?.update(dt);
     const near = this.nearestCat(2.6);
     $('hint').textContent = near ? (this.isTouch ? `🐾 ${near.name}` : this.t.petHint(near.name)) : '';
 
