@@ -5,7 +5,7 @@ import { mulberry32 } from './noise.js';
 
 export const TILE = 64;
 export const ATLAS_COLS = 4;
-export const ATLAS_ROWS = 7;
+export const ATLAS_ROWS = 9;
 
 function bevel(ctx, x, y, s, light = 0.18, dark = 0.18, r = 10) {
   // soft rounded inner edge: lighter top-left, darker bottom-right
@@ -113,6 +113,22 @@ const painters = [
   (c, x, y, s, r) => { fill(c, x, y, s, '#f5e6c8', '#ecdcbc'); blobs(c, x, y, s, r, 8, 'rgba(180,150,100,0.12)', 2, 5); bevel(c, x, y, s, 0.2, 0.12, 4); },
   // 27 ice
   (c, x, y, s) => { fill(c, x, y, s, '#cfeeff', '#a9dcf7'); c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 2; c.beginPath(); c.moveTo(x + 8, y + 50); c.lineTo(x + 26, y + 30); c.lineTo(x + 40, y + 36); c.lineTo(x + 56, y + 14); c.moveTo(x + 26, y + 30); c.lineTo(x + 22, y + 12); c.stroke(); bevel(c, x, y, s, 0.4, 0.1, 6); },
+  // 28 door: wooden boards, a small round window and a knob
+  (c, x, y, s) => { fill(c, x, y, s, '#c98a4f', '#a86a35'); c.fillStyle = 'rgba(0,0,0,0.12)'; for (let i = 1; i < 4; i++) c.fillRect(x + i * 16 - 1, y, 2, s); c.fillStyle = '#8fd3ff'; c.beginPath(); c.arc(x + s / 2, y + 18, 8, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#6b4320'; c.lineWidth = 3; c.stroke(); c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(x + s - 13, y + 38, 4, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#6b4320'; c.lineWidth = 4; c.strokeRect(x + 2, y + 2, s - 4, s - 4); },
+  // 29 open door: just the frame, you can walk through
+  (c, x, y, s) => { c.clearRect(x, y, s, s); c.strokeStyle = '#a86a35'; c.lineWidth = 6; c.strokeRect(x + 3, y + 3, s - 6, s - 6); },
+  // 30 trampoline top: bouncy mat with a target
+  (c, x, y, s) => { fill(c, x, y, s, '#3a86ff', '#2f6fd6'); c.fillStyle = '#1f2a44'; roundRect(c, x + 6, y + 6, s - 12, s - 12, 10); c.fill(); c.fillStyle = '#ff4d7d'; c.beginPath(); c.arc(x + s / 2, y + s / 2, 16, 0, Math.PI * 2); c.fill(); c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(x + s / 2, y + s / 2, 8, 0, Math.PI * 2); c.fill(); },
+  // 31 trampoline side: springs
+  (c, x, y, s) => { fill(c, x, y, s, '#3a86ff', '#2f6fd6'); c.strokeStyle = '#e8eef5'; c.lineWidth = 3; for (let k = 0; k < 3; k++) { c.beginPath(); for (let i = 0; i <= 6; i++) c.lineTo(x + 10 + k * 20 + (i % 2 ? 6 : -6) * 0.8, y + 14 + i * 7); c.stroke(); } c.fillStyle = '#1f2a44'; c.fillRect(x, y, s, 10); },
+  // 32 slide: shiny orange plastic with arrows
+  (c, x, y, s) => { fill(c, x, y, s, '#ffb347', '#ff7f2a'); c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(x + 6, y, 8, s); c.fillStyle = 'rgba(255,255,255,0.8)'; for (const yy of [16, 40]) { c.beginPath(); c.moveTo(x + 24, y + yy - 8); c.lineTo(x + 40, y + yy); c.lineTo(x + 24, y + yy + 8); c.closePath(); c.fill(); } bevel(c, x, y, s, 0.35, 0.15, 8); },
+  // 33 lift: a see-through magic tube with up arrows
+  (c, x, y, s) => { c.clearRect(x, y, s, s); c.fillStyle = 'rgba(120,200,255,0.35)'; c.fillRect(x, y, s, s); c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = 3; c.strokeRect(x + 2, y + 2, s - 4, s - 4); c.fillStyle = 'rgba(255,255,255,0.85)'; for (const yy of [14, 38]) { c.beginPath(); c.moveTo(x + s / 2, y + yy - 8); c.lineTo(x + s / 2 + 10, y + yy + 4); c.lineTo(x + s / 2 - 10, y + yy + 4); c.closePath(); c.fill(); } },
+  // 34 firework side: red tube with stars
+  (c, x, y, s) => { fill(c, x, y, s, '#ff4d5a', '#d93644'); c.fillStyle = '#ffd23f'; star(c, x + 20, y + 22, 9, 4); star(c, x + 44, y + 42, 9, 4); c.fillStyle = 'rgba(255,255,255,0.3)'; c.fillRect(x, y + 4, s, 4); c.fillRect(x, y + s - 8, s, 4); },
+  // 35 firework top: fuse
+  (c, x, y, s) => { fill(c, x, y, s, '#ff4d5a', '#d93644'); c.fillStyle = '#1f2a44'; c.beginPath(); c.arc(x + s / 2, y + s / 2, 9, 0, Math.PI * 2); c.fill(); c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(x + s / 2, y + s / 2, 4, 0, Math.PI * 2); c.fill(); },
 ];
 
 function heart(c, x, y, r) {
@@ -155,6 +171,7 @@ export function makeEmissiveCanvas() {
   c.fillStyle = '#000'; c.fillRect(x + TILE / 2 - 2, y + 10, 4, TILE - 20); c.fillRect(x + 10, y + TILE / 2 - 2, TILE - 20, 4);
   [x, y] = at(25);
   c.fillStyle = '#ffe9a8'; c.fillRect(x + 6, y + 6, TILE - 12, TILE - 12);
+
   return canvas;
 }
 

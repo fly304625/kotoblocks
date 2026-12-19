@@ -93,6 +93,10 @@ export class Treasures {
     c.open = true; c.anim = 0.001; c.shine.visible = true;
     this.opened.add(c.i);
     g.stars += 3;
+    if (g.mode === 'adventure') { // a present: a few special blocks
+      for (let k = 0; k < 3; k++) { const b = g.specialBlocks[Math.floor(Math.random() * g.specialBlocks.length)]; g.inventory[b] = (g.inventory[b] || 0) + 2; }
+      g.updateHotbar();
+    }
     g.audio.star();
     setTimeout(() => g.audio.star(), 250);
     g.toast(this.found >= this.total ? g.t.chestAll : g.t.chestFound(this.found, this.total), 5);

@@ -187,7 +187,8 @@ export class Net {
         });
         break;
       case 'p': if (g.world) { const a = this.avatar(peerId, '…'); a.target = [num(d.x), num(d.y), num(d.z), num(d.yaw)]; a.setRide(num(d.r) | 0, num(d.rr)); } break;
-      case 'set': if (g.world && (this.welcomed)) g.world.set(num(d.x) | 0, num(d.y) | 0, num(d.z) | 0, num(d.b) & 31); break;
+      case 'fw': if (g.world) g.launchFirework(num(d.x), num(d.y), num(d.z), false); break;
+      case 'set': if (g.world && (this.welcomed)) g.world.set(num(d.x) | 0, num(d.y) | 0, num(d.z) | 0, num(d.b) & 63); break;
       case 'tick':
         if (this.isHost || peerId !== this.hostPeer || !g.world) return;
         g.time = num(d.time) % 1;

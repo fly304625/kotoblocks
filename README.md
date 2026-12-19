@@ -26,6 +26,14 @@ Works on computers (keyboard and mouse) and on phones and tablets (touch control
 
 Each location is 192×192 blocks and is saved separately on your device.
 
+### Special blocks
+- **Door:** press F next to it to open or close (the home has one too). Closed doors keep the Glooms out.
+- **Trampoline:** land on it to bounce high; hold jump to bounce even higher.
+- **Slide:** slippery and fast; build a slope and zoom down.
+- **Magic lift:** stack a column; inside it hold jump to rise, let go to float down gently.
+- **Firework:** press F next to it to launch. Best at night!
+- Treasure chests and a pet ball: see below. In Adventure mode, chests also give special blocks.
+
 ### Home
 Every location has a cosy home near the start: beds, a table with chairs, a sofa, a bookshelf, a rug and soft beds for the cats and Tuzik.
 Walk up to a bed and press **F** (or tap **Go to sleep**): the night passes, the Glooms run away, and from then on you wake up at home.
@@ -111,6 +119,14 @@ not affiliated with any other game or company.
 - **Сніжна долина:** ялинки, замерзле озеро, гори довкола й сніговик.
 
 Кожна локація має розмір 192×192 блоки й зберігається окремо на твоєму пристрої.
+
+### Особливі блоки
+- **Двері:** натисни F поруч, щоб відчинити чи зачинити (у домі вони теж є). Зачинені двері не пускають Темнюків.
+- **Батут:** стрибни на нього, і він підкине високо; тримай стрибок, щоб злетіти ще вище.
+- **Гірка-ковзанка:** слизька й швидка; збудуй схил і катайся.
+- **Чарівний ліфт:** постав стовпчик; усередині тримай стрибок, щоб піднятися, відпусти, щоб м'яко спуститися.
+- **Феєрверк:** натисни F поруч, щоб запустити. Найкраще вночі!
+- У Пригоді скрині зі скарбами дають ще й особливі блоки.
 
 ### Дім
 У кожній локації біля старту стоїть затишний дім: ліжка, стіл зі стільцями, диван, книжкова полиця, килим і лежанки для котиків і Тузіка.

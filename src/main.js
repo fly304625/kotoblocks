@@ -1,6 +1,7 @@
 // Kotoblocks: main game. Original code, MIT licence.
 import * as THREE from 'three';
-import { B, BLOCKS, PLACEABLE, DROPS } from './blocks.js';
+import { B, BLOCKS, PLACEABLE, DROPS, SPECIAL } from './blocks.js';
+import { Fireworks } from './fireworks.js';
 import { World, moveBox, inWater, SIZE, HEIGHT, G, LOCATIONS } from './world.js';
 import { Net, newCode, cleanCode } from './net.js';
 import { Traffic } from './vehicles.js';
@@ -19,6 +20,7 @@ import { buildFigure } from './people.js';
 import { Rides, PLANE } from './rides.js';
 import { STRINGS } from './i18n.js';
 
+const overlapsPlayer = (p, x, y, z) => p.x + 0.3 > x && p.x - 0.3 < x + 1 && p.z + 0.3 > z && p.z - 0.3 < z + 1 && p.y + 1.75 > y && p.y < y + 1;
 const saveKey = (loc) => `kotoblocks.save.${loc}.${loc === "city" ? "v4" : "v3"}`; // bumped when the world generator changes
 const SETTINGS_KEY = 'kotoblocks.settings.v1';
 const DAY_LENGTH = 480; // seconds for a full day + night
@@ -88,9 +90,12 @@ class Game {
 
     this.map = new GameMap(this);
     this.wardrobe = new Wardrobe(this);
+    this.specialBlocks = SPECIAL;
     this.actionProviders = [
       () => { const r = this.rides && this.rides.nearest(this.player.pos, 2.2); return r ? [r.kind === 'plane' ? this.t.ridePlane : this.t.rideCar, () => this.enterRide(r)] : null; },
       () => (this.treasures ? this.treasures.action() : null),
+      () => this.doorAction(),
+      () => { const f = this.findNear([B.FIREWORK], 2.4); return f ? [this.t.fireworkGo, () => this.launchFirework(f.x + 0.5, f.y + 1, f.z + 0.5, true)] : null; },
       () => (this.petPlay ? this.petPlay.action() : null),
       () => (this.home && this.home.nearBed(this.player.pos) ? [this.t.sleep, () => this.sleep()] : null),
     ];
@@ -677,6 +682,48 @@ class Game {
     return best;
   }
 
+  // ---------------- doors and fireworks ----------------
+  findNear(kinds, maxD) {
+    const p = this.player.pos, w = this.world;
+    let best = null, bd = maxD;
+    for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) for (let dy = -1; dy <= 2; dy++) {
+      const x = Math.floor(p.x) + dx, y = Math.floor(p.y) + dy, z = Math.floor(p.z) + dz;
+      if (!kinds.includes(w.get(x, y, z))) continue;
+      const d = Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z);
+      if (d < bd) { bd = d; best = { x, y, z }; }
+    }
+    return best;
+  }
+
+  doorAction() {
+    const d = this.findNear([B.DOOR, B.DOOR_OPEN], 2.2);
+    if (!d) return null;
+    const open = this.world.get(d.x, d.y, d.z) === B.DOOR_OPEN;
+    return [open ? this.t.doorClose : this.t.doorOpen, () => this.toggleDoor(d, open)];
+  }
+
+  toggleDoor(d, open) {
+    const w = this.world, from = open ? B.DOOR_OPEN : B.DOOR, to = open ? B.DOOR : B.DOOR_OPEN;
+    // the whole door: neighbours above/below and side by side
+    const seen = new Set(), stack = [[d.x, d.y, d.z]];
+    while (stack.length && seen.size < 12) {
+      const [x, y, z] = stack.pop(), k = `${x},${y},${z}`;
+      if (seen.has(k) || w.get(x, y, z) !== from) continue;
+      seen.add(k);
+      if (open && overlapsPlayer(this.player.pos, x, y, z)) continue;
+      this.setBlock(x, y, z, to);
+      for (const [a, b, c] of [[0, 1, 0], [0, -1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]) stack.push([x + a, y + b, z + c]);
+    }
+    this.audio.place();
+  }
+
+  launchFirework(x, y, z, share) {
+    if (!this.fireworks) this.fireworks = new Fireworks(this.scene, this.audio);
+    this.fireworks.launch(x, y, z);
+    if (share) this.net.send({ t: 'fw', x: +x.toFixed(1), y: +y.toFixed(1), z: +z.toFixed(1) });
+    if (share && this.stickers) this.stickers.add('fireworks');
+  }
+
   // ---------------- sleeping in the home ----------------
   sleep() {
     if (this.sleeping) return;
@@ -956,13 +1003,18 @@ class Game {
       const jump = this.keys.has('Space') || this.touch.jump;
       const runTouch = Math.hypot(this.touch.mx, this.touch.mz) > 0.95;
       const water = inWater(this.world, p.pos);
+      const W = this.world, fx = Math.floor(p.pos.x), fz = Math.floor(p.pos.z);
+      const under = W.get(fx, Math.floor(p.pos.y - 0.05), fz);
+      const inLift = W.get(fx, Math.floor(p.pos.y + 0.1), fz) === B.LIFT || W.get(fx, Math.floor(p.pos.y + 1), fz) === B.LIFT;
+      const onSlide = under === B.SLIDE && p.onGround;
       let speed = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || runTouch ? 6.5 : 4.3;
+      if (onSlide) speed = 10;
       if (water) speed *= 0.6;
       const sin = Math.sin(p.yaw), cos = Math.cos(p.yaw);
       let mx = -sin * forward + cos * strafe, mz = -cos * forward - sin * strafe;
       const len = Math.hypot(mx, mz);
       if (len > 1) { mx /= len; mz /= len; }
-      const accel = p.onGround || water ? 12 : 4;
+      const accel = onSlide ? (len > 0.1 ? 3 : 0.6) : p.onGround || water ? 12 : 4;
       p.vel.x += (mx * speed - p.vel.x) * Math.min(1, dt * accel);
       p.vel.z += (mz * speed - p.vel.z) * Math.min(1, dt * accel);
       if (water) {
@@ -973,8 +1025,10 @@ class Game {
         p.vel.y -= 25 * dt;
         if (jump && p.onGround) p.vel.y = 8.2;
       }
+      if (inLift) { p.vel.y = jump ? 6 : -2.2; p.minVy = 0; } // the magic lift: hold jump to go up, let go to float down
       p.minVy = Math.min(p.minVy, p.vel.y);
       const r = moveBox(this.world, p.pos, p.vel, 0.3, 1.75, dt);
+      if (r.onGround && W.get(fx, Math.floor(p.pos.y - 0.05), fz) === B.TRAMPOLINE) { p.vel.y = jump ? 17 : 14; p.minVy = 0; r.onGround = false; this.audio.boing(); }
       p.onGround = r.onGround;
       if (r.onGround) {
         if (p.minVy < -17 && !water) this.hurtPlayer(Math.floor((-p.minVy - 15) / 3));
@@ -1020,6 +1074,7 @@ class Game {
     // cats
     for (const c of this.cats) c.update(dt, this.world, p, this.glooms, this);
     this.petPlay?.update(dt);
+    this.fireworks?.update(dt);
     this.treasures?.update(dt);
     const near = this.nearestCat(2.6);
     $('hint').textContent = near ? (this.isTouch ? `🐾 ${near.name}` : this.t.petHint(near.name)) : '';

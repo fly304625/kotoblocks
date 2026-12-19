@@ -205,7 +205,7 @@ export class World {
       }
     }
     // door (2 wide, 2 high) on the east wall, and a little lamp over it
-    for (const z of [z0 + 4, z0 + 5, z0 + 6]) for (let lv = 1; lv <= 2; lv++) if (z !== z0 + 6) S(x0 + W - 1, y0 + lv, z, B.AIR);
+    for (const z of [z0 + 4, z0 + 5]) for (let lv = 1; lv <= 2; lv++) S(x0 + W - 1, y0 + lv, z, B.DOOR);
     S(x0 + W, y0 + 4, z0 + 6, B.LAMP);
     // roof: a stepped pyramid with a glowing lamp in the ceiling
     const roof = this.loc === 'snow' ? B.SNOW : B.ROOF;
