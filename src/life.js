@@ -7,6 +7,7 @@ import { SHOP_HATS } from './outfit.js';
 import { DECOR } from './decor.js';
 import { Shelter } from './shelter.js';
 import { Farm, CROPS, EGG_PRICE } from './farm.js';
+import { Cafe, CAFE_PRICE } from './cafe.js';
 const HOUSE_PRICE = 150;
 
 export const FURNITURE = { tv: 30, aquarium: 40, piano: 50, catTree: 25, lamp: 15, pictures: 10 };
@@ -109,8 +110,11 @@ export class Life {
     this.farm = new Farm(g, w.loc);
     const f = this.flatArea(9, w.loc === 'city' ? 90 : 60);
     if (f) { this.farm.setup(new THREE.Vector3(f[0], f[1], f[2] - 0.6)); this.reserved.push({ x: f[0], z: f[2], r: 5.5 }); }
+    this.cafe = new Cafe(g);
+    const cf = this.flatArea(5, w.loc === 'city' ? 90 : 60);
+    if (cf) { this.cafe.setup(new THREE.Vector3(cf[0], cf[1], cf[2] - 1)); this.reserved.push({ x: cf[0], z: cf[2], r: 3.5 }); }
   }
-  relabel() { if (this.signMat) { this.signMat.map.dispose(); this.signMat.map = boardTexture(this.game.t); } if (this.game.world) this.houseSign(); this.shelter?.relabel(); this.farm?.relabel(); }
+  relabel() { if (this.signMat) { this.signMat.map.dispose(); this.signMat.map = boardTexture(this.game.t); } if (this.game.world) this.houseSign(); this.shelter?.relabel(); this.farm?.relabel(); this.cafe?.relabel(); }
   // a flat open square of `n` blocks near the board, for things made of models (not blocks)
   flatArea(n, R, from) {
     const w = this.game.world, base = from || this.boardPos, h = (n - 1) / 2;
@@ -156,6 +160,7 @@ export class Life {
     if (this.sign) { this.game.scene.remove(this.sign); this.sign = null; }
     this.shelter?.dispose(); this.shelter = null;
     this.farm?.dispose(); this.farm = null;
+    this.cafe?.dispose(); this.cafe = null;
   }
 
   action() {
@@ -165,7 +170,7 @@ export class Life {
     if (j && j.id === 'mail') {
       for (const r of j.targets) if (!r.done && Math.hypot(r.p.pos.x - p.x, r.p.pos.z - p.z) < 2.3) return [t.mailGive(g.friends.name(r.p)), () => this.deliver(r)];
     }
-    const sh = (this.shelter && this.shelter.action()) || (this.farm && this.farm.action()); if (sh) return sh;
+    const sh = (this.shelter && this.shelter.action()) || (this.farm && this.farm.action()) || (this.cafe && this.cafe.action()); if (sh) return sh;
     if (this.treats > 0 && !g.riding) { const c = g.nearestCat(2.2); if (c) return [t.treatGive(c.name), () => this.giveTreat(c)]; }
     if (this.boardPos && !g.riding && Math.hypot(this.boardPos.x - p.x, this.boardPos.z - p.z) < 2.6) return [t.boardOpen, () => this.openBoard()];
     return null;
@@ -240,6 +245,7 @@ export class Life {
     const opts = [
       [t.shopClothes, () => this.shopList('hats')], [t.shopHome, () => this.shopList('home')], [t.shopDecor, () => this.shopDecor()],
       [this.houseAt(g.world.loc) ? `🏡 ${t.houseOwned}` : `🏡 ${t.houseBuy} <small>${HOUSE_PRICE} 🪙</small>`, this.houseAt(g.world.loc) || this.coins < HOUSE_PRICE ? null : () => this.buyHouse()],
+      [this.extra.cafe ? `☕ ${t.cafeOwned}` : `☕ ${t.cafeBuy} <small>${CAFE_PRICE} 🪙</small>`, this.extra.cafe || this.coins < CAFE_PRICE ? null : () => this.buyCafe()],
       [`🍖 ${t.treatsBuy(TREATS_PRICE)} <small>${t.treatsHave(this.treats)}</small>`, () => this.buy('treats', TREATS_PRICE, 'treats')],
       [t.back, () => this.openBoard(), 'bye'],
     ];
@@ -250,6 +256,17 @@ export class Life {
     const opts = Object.entries(DECOR).map(([id, price]) => [`${t.decor[id]} <small>${price} 🪙${inv[id] ? ' · ' + t.inBox(inv[id]) : ''}</small>`, this.coins >= price ? () => { if (!this.spend(price)) return; this.giveDecor(id); this.game.audio.coin(); this.game.stickers?.add('shopper'); this.shopDecor(t.decorBought); } : null]);
     opts.push([t.back, () => this.openShop(), 'bye']);
     this.ui(t.shopDecor, note || t.coinsShop(this.coins) + ' ' + t.decorHow, opts);
+  }
+
+  buyCafe() {
+    const g = this.game;
+    if (!this.spend(CAFE_PRICE)) return;
+    this.extra.cafe = true; this.store();
+    g.audio.jingle();
+    this.cafe?.build();
+    g.stickers?.add('shopper');
+    this.closeUI();
+    g.toast(this.cafe && this.cafe.grp ? g.t.cafeReady : g.t.cafeReadyAway, 8);
   }
 
   // your own house: built block by block next to the board, with a few things inside to start
@@ -499,6 +516,7 @@ export class Life {
   update(dt) {
     this.shelter?.update(dt);
     this.farm?.update(dt);
+    this.cafe?.update(dt);
     const j = this.job, g = this.game;
     if (!j) return;
     const t = g.t;
@@ -545,6 +563,7 @@ export class Life {
     if (j && j.id === 'builder') out.push({ x: j.origin[0] + 1.5, z: j.origin[2] + 1.5, kind: 'goal', icon: '🏗️' });
     if (this.shelter) out.push(...this.shelter.markers());
     if (this.farm) out.push(...this.farm.markers());
+    if (this.cafe) out.push(...this.cafe.markers());
     const h = this.game.world && this.houseAt(this.game.world.loc); if (h) out.push({ x: h[0] + 3.5, z: h[2] + 3, kind: 'goal', icon: '🏡' });
     return out;
   }
