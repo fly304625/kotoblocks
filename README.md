@@ -77,8 +77,8 @@ Every other game day there is a festival with a fair: on the central square in t
 ### Good deeds
 Now and then someone nearby waves with 🙋 over their head: they need a hand. Find their lost keys or glasses, bring back a runaway puppy, kitten or bunny, pick up litter or water drooping flowers. Helping is not paid in coins: you get thanks, stars and a closer friendship.
 
-### Maths homework
-In the School (board 💼) there is daily maths homework: 8 tasks typed on a number pad, with sums, take-aways, missing numbers, times tables, division and little story problems with the cats and Koko. The tasks get harder after a run of right answers and easier after a miss. Today's homework gives 10 coins and 3 stars; you can do more just for practice.
+### Maths and logic homework
+In the School (board 💼) there is daily maths homework: 8 tasks typed on a number pad: sums, times tables, division, story problems with the cats and Koko, and logic puzzles (what comes next in a number pattern, cat and dog balances, heads and paws, the odd one out, "I thought of a number", clocks, digits). There are 8 levels: three right answers in a row move up a level, a miss moves down. Today's homework gives 10 coins and 3 stars; you can do more just for practice.
 
 For grown-ups: in the menu, **For grown-ups** can turn on **Homework first**. Then each day the game starts with the homework and play begins once it is done. Turning it off asks a grown-up multiplication.
 
@@ -222,8 +222,8 @@ not affiliated with any other game or company.
 ### Добрі справи
 Час від часу хтось поруч махає рукою, а над ним 🙋: йому потрібна допомога. Знайти загублені ключі чи окуляри, привести цуценя, кошеня чи кроленя, яке втекло, прибрати сміття або полити зів'ялі квіти. За допомогу не платять монетами: дякують, дарують зірочки, і дружба міцнішає.
 
-### Домашка з математики
-У Школі (дошка 💼) щодня є домашка з математики: 8 завдань, відповідь набирається на цифрах. Додавання й віднімання, пропущені числа, таблиця множення, ділення і маленькі задачі про котів і Коко. Після кількох правильних відповідей поспіль задачки стають складнішими, після помилки легшими. За сьогоднішню домашку 10 монет і 3 зірочки, а ще можна порозв'язувати для тренування.
+### Домашка з математики й логіки
+У Школі (дошка 💼) щодня є домашка з математики: 8 завдань, відповідь набирається на цифрах. Приклади, таблиця множення, ділення, задачі про котів і Коко, а ще логічні задачі: яке число далі, ваги з котиками й собачкою, голови й лапи, зайве число, «задумав число», годинник, цифри. Рівнів 8: три правильні відповіді поспіль піднімають рівень, помилка опускає. За сьогоднішню домашку 10 монет і 3 зірочки, а ще можна порозв'язувати для тренування.
 
 Для батьків: у меню в розділі **Для дорослих** можна увімкнути **Спершу домашка**. Тоді щодня гра починається з домашки, і грати можна, коли її зроблено. Щоб вимкнути, треба розв'язати приклад для дорослих.
 
