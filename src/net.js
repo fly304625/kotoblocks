@@ -8,7 +8,7 @@ import { buildRideMesh } from './rides.js';
 import { cleanOutfit } from './outfit.js';
 import { makeLabel } from './cats.js';
 import { mulberry32 } from './noise.js';
-import { SIZE } from './world.js';
+import { LOCATIONS } from './world.js';
 
 const APP_ID = 'kotoblocks.github.io/v1';
 // The same list for everyone, so host and guest always meet on the same relays.
@@ -192,7 +192,7 @@ export class Net {
     if (!this.isHost || !w) return 0;
     let n = 0;
     for (const [i, b] of this.undo) {
-      const x = i % SIZE, z = Math.floor(i / SIZE) % SIZE, y = Math.floor(i / (SIZE * SIZE));
+      const S = w.size, x = i % S, z = Math.floor(i / S) % S, y = Math.floor(i / (S * S));
       if (w.set(x, y, z, b)) { this.sendSet(x, y, z, b); n++; }
     }
     this.undo.clear();
@@ -302,7 +302,7 @@ export class Net {
         this.hostPeer = peerId;
         clearTimeout(this.joinTimer);
         g.startGuestWorld({
-          loc: ['city', 'island', 'snow'].includes(d.loc) ? d.loc : 'city', seed: num(d.seed) | 0,
+          loc: LOCATIONS.includes(d.loc) ? d.loc : 'city', seed: num(d.seed) | 0,
           mode: d.mode === 'adventure' ? 'adventure' : 'build', time: num(d.time) % 1,
           edits: Array.isArray(d.edits) ? d.edits.slice(0, 3e6).filter((e) => Array.isArray(e) && e.length === 2).map(([i, b]) => [num(i) | 0, num(b) | 0]) : [],
         });

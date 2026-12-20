@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { B, BLOCKS, PLACEABLE, DROPS, SPECIAL } from './blocks.js';
 import { Fireworks } from './fireworks.js';
-import { World, moveBox, inWater, SIZE, HEIGHT, G, LOCATIONS } from './world.js';
+import { World, moveBox, inWater, G, LOCATIONS } from './world.js';
 import { Net, newCode, cleanCode, EMOTES, probeRelays, RELAYS } from './net.js';
 import { Traffic } from './vehicles.js';
 import { Crowd, Villagers } from './people.js';
@@ -23,11 +23,12 @@ import { saveBackupFile, readBackupFile, applyBackup } from './backup.js';
 import { festiveSeason, Snowfall, Gifts } from './festive.js';
 import { randomOutfit, cleanOutfit } from './outfit.js';
 import { buildFigure } from './people.js';
+import { Campus } from './campus.js';
 import { Rides, PLANE } from './rides.js';
 import { STRINGS } from './i18n.js';
 
 const overlapsPlayer = (p, x, y, z) => p.x + 0.3 > x && p.x - 0.3 < x + 1 && p.z + 0.3 > z && p.z - 0.3 < z + 1 && p.y + 1.75 > y && p.y < y + 1;
-const saveKey = (loc) => `kotoblocks.save.${loc}.${loc === "city" ? "v4" : "v3"}`; // bumped when the world generator changes
+const saveKey = (loc) => `kotoblocks.save.${loc}.${loc === "city" ? "v4" : loc === "metro" ? "v1" : "v3"}`; // bumped when the world generator changes
 const SETTINGS_KEY = 'kotoblocks.settings.v1';
 const DAY_LENGTH = 480; // seconds for a full day + night
 const MAX_HP = 10;
@@ -105,6 +106,7 @@ class Game {
       () => (this.treasures ? this.treasures.action() : null),
       () => (this.gifts ? this.gifts.action() : null),
       () => this.doorAction(),
+      () => (this.campus ? this.campus.action() : null),
       () => { const f = this.findNear([B.FIREWORK], 2.4); return f ? [this.t.fireworkGo, () => this.launchFirework(f.x + 0.5, f.y + 1, f.z + 0.5, true)] : null; },
       () => (this.petPlay ? this.petPlay.action() : null),
       () => (this.world ? this.life.action() : null),
@@ -138,9 +140,10 @@ class Game {
     this.home = this.world.homeInfo ? new Home(this.scene, this.world.homeInfo) : null;
     if (this.home) for (const id of this.life.furniture()) this.home.addExtra(id);
     if (sv && Array.isArray(sv.bed) && sv.bed.every(Number.isFinite)) this.spawn = new THREE.Vector3(...sv.bed);
-    this.traffic = loc === 'city' ? new Traffic(this.scene, this.world, seed) : null;
-    this.crowd = loc === 'city' ? new Crowd(this.scene, this.world, seed) : null;
-    this.villagers = loc !== 'city' ? new Villagers(this.scene, this.world, seed) : null;
+    const urban = this.world.urban;
+    this.traffic = urban ? new Traffic(this.scene, this.world, seed) : null;
+    this.crowd = urban ? new Crowd(this.scene, this.world, seed) : null;
+    this.villagers = !urban ? new Villagers(this.scene, this.world, seed) : null;
     this.makeOutskirts(loc);
     this.rides = new Rides(this.scene, this.world);
     this.riding = null;
@@ -168,6 +171,7 @@ class Game {
     this.snowfall = loc === 'snow' || season ? new Snowfall(this.scene) : null;
     this.friends = new Friends(this, (this.crowd || this.villagers).people, sv && sv.npc);
     this.life.setupWorld();
+    this.campus = this.world.campus ? new Campus(this) : null;
     this.decor = new Decor(this, sv && sv.decor);
     this.gifts = season && this.world.homeInfo ? new Gifts(this, sv && sv.gifts) : null;
     this.buildMe();
@@ -194,6 +198,7 @@ class Game {
     if (this.me) { this.scene.remove(this.me.g); this.me = null; }
     this.friends?.dispose(); this.friends = null;
     this.life.disposeWorld();
+    this.campus?.dispose(); this.campus = null;
     this.decor?.dispose(); this.decor = null;
     this.crowd?.dispose();
     this.villagers?.dispose(); this.villagers = null;
@@ -216,8 +221,9 @@ class Game {
   // ---------------- scene extras ----------------
   makeOutskirts(loc) {
     // land, sea or snow around the world so its edge doesn't look empty
-    const m = new THREE.MeshLambertMaterial({ color: { city: 0x74c862, island: 0x3f8fd8, snow: 0xf2f6fb }[loc] });
-    const Y = { city: G + 0.99, island: 12.9, snow: 36 }[loc];
+    const m = new THREE.MeshLambertMaterial({ color: { city: 0x74c862, metro: 0x74c862, island: 0x3f8fd8, snow: 0xf2f6fb }[loc] });
+    const Y = { city: G + 0.99, metro: G + 0.99, island: 12.9, snow: 36 }[loc];
+    const SIZE = this.world.size;
     const grp = new THREE.Group();
     const E = 500;
     const add = (w, d, x, z) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); p.rotation.x = -Math.PI / 2; p.position.set(x, Y, z); grp.add(p); };
@@ -1276,6 +1282,8 @@ class Game {
     if (this.mouse.right && this.actionCooldown <= 0 && !this.riding) { this.tryPlace(); this.actionCooldown = 0.25; }
 
     this.world.updateDirty();
+    this.cullT = (this.cullT || 0) - dt;
+    if (this.cullT <= 0) { this.cullT = 0.25; const c = this.camera.position; this.world.cull(c.x, c.z, this.scene.fog.far + 8); }
     this.updateRideButton();
 
     // cats
@@ -1283,6 +1291,7 @@ class Game {
     this.petPlay?.update(dt);
     this.fireworks?.update(dt);
     this.treasures?.update(dt);
+    this.campus?.update(dt);
     this.gifts?.update(dt);
     this.stickers.update(dt);
     if (this.flashes) this.flashes = this.flashes.filter((f) => { f.life -= dt; f.m.material.opacity = Math.max(0, f.life * 0.55); f.m.scale.setScalar(1 + (1 - f.life) * 0.15); if (f.life > 0) return true; this.scene.remove(f.m); f.m.material.dispose(); return false; });
@@ -1312,9 +1321,9 @@ class Game {
         this.spawnTimer = 7;
         const a = Math.random() * Math.PI * 2, d = 14 + Math.random() * 8;
         const x = p.pos.x + Math.cos(a) * d, z = p.pos.z + Math.sin(a) * d;
-        if (x > 1 && z > 1 && x < SIZE - 1 && z < SIZE - 1) {
+        if (x > 1 && z > 1 && x < this.world.size - 1 && z < this.world.size - 1) {
           const y = this.world.groundNear(x, p.pos.y, z);
-          if (y < HEIGHT - 1 && Math.abs(y - p.pos.y) < 4 && this.world.get(Math.floor(x), y, Math.floor(z)) === B.AIR && this.world.get(Math.floor(x), y - 1, Math.floor(z)) !== B.WATER)
+          if (y < this.world.height - 1 && Math.abs(y - p.pos.y) < 4 && this.world.get(Math.floor(x), y, Math.floor(z)) === B.AIR && this.world.get(Math.floor(x), y - 1, Math.floor(z)) !== B.WATER)
             this.glooms.push(new Gloom(this.scene, new THREE.Vector3(x, y, z)));
         }
       }

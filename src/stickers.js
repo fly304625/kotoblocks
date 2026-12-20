@@ -5,7 +5,7 @@ export const STICKERS = [
   ['car', '🚗'], ['plane', '✈️'], ['feed', '🍲'], ['fetch', '🎾'],
   ['pet', '🐾'], ['allPets', '💞'], ['sleep', '🌙'], ['door', '🚪'],
   ['trampoline', '🤸'], ['hero', '👕'], ['friend', '🤝'], ['builder', '🧱'],
-  ['explorer', '🗺️'], ['gloom', '⚡'], ['stars50', '⭐'], ['npcFriend', '🤗'], ['playGame', '🏃'], ['firstJob', '💼'], ['diploma', '🎓'], ['shopper', '🛍️'], ['homeOwner', '🏡'], ['shelter', '🐶'], ['farmer', '🥕'], ['market', '🧺'], ['cafe', '☕'], ['fair', '🎪'], ['champion', '🏅'], ['kind', '💗'], ['kind10', '🌟'], ['homework', '📝'], ['homework5', '🧮'],
+  ['explorer', '🗺️'], ['gloom', '⚡'], ['stars50', '⭐'], ['npcFriend', '🤗'], ['playGame', '🏃'], ['firstJob', '💼'], ['diploma', '🎓'], ['shopper', '🛍️'], ['homeOwner', '🏡'], ['shelter', '🐶'], ['farmer', '🥕'], ['market', '🧺'], ['cafe', '☕'], ['fair', '🎪'], ['champion', '🏅'], ['kind', '💗'], ['kind10', '🌟'], ['homework', '📝'], ['homework5', '🧮'], ['lesson', '🏫'], ['allLessons', '📚'], ['pool', '🏊'], ['skyscraper', '🏙️'],
 ];
 const IDS = new Set(STICKERS.map(([id]) => id));
 const $ = (id) => document.getElementById(id);
@@ -17,7 +17,7 @@ export class Stickers {
     try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { s = {}; }
     const arr = (a) => (Array.isArray(a) ? a : []);
     this.got = new Set(arr(s.got).filter((id) => IDS.has(id)));
-    this.locs = new Set(arr(s.locs).filter((l) => typeof l === 'string').slice(0, 3));
+    this.locs = new Set(arr(s.locs).filter((l) => typeof l === 'string').slice(0, 4));
     this.petted = new Set(arr(s.petted).filter(Number.isInteger).slice(0, 8));
     this.placed = Number.isFinite(s.placed) ? s.placed : 0;
     this.queue = [];

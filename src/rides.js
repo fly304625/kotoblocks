@@ -2,7 +2,7 @@
 // Arcade physics made for young players: no crashes, nothing breaks. Original code, MIT.
 import * as THREE from 'three';
 import { buildVehicle } from './vehicles.js';
-import { SIZE, LOTS, G } from './world.js';
+import { G } from './world.js';
 import { B, isSolid } from './blocks.js';
 
 export const CAR_COLORS = ['#ff4d7d', '#3a7be8', '#f2c230', '#38b26a', '#8e5be8', '#ff8c2e'];
@@ -66,9 +66,9 @@ export class Rides {
     this.scene = scene;
     this.world = world;
     this.list = [];
-    if (world.loc === 'city') {
+    if (world.urban) {
       // three cars wait on the central square, in front of the flower beds
-      const x0 = LOTS[2] + 2, z0 = LOTS[2] + 2;
+      const x0 = world.lots[world.mid] + 2, z0 = world.lots[world.mid] + 2;
       this.list.push(new Ride(scene, 1, x0 + 6, G + 1, z0 + 1, -Math.PI / 2));
       this.list.push(new Ride(scene, 2, x0 + 14, G + 1, z0 + 1, Math.PI / 2));
       this.list.push(new Ride(scene, 3, x0 + 12, G + 1, z0 + 20, -Math.PI / 2));
@@ -111,7 +111,7 @@ export class Rides {
     const w = this.world;
     for (const [px, pz] of r.points(h, x, z)) {
       const bx = Math.floor(px), bz = Math.floor(pz), by = Math.floor(y + 0.05);
-      if (bx < 0 || bz < 0 || bx >= SIZE || bz >= SIZE) return true;
+      if (bx < 0 || bz < 0 || bx >= w.size || bz >= w.size) return true;
       if (isSolid(w.get(bx, by, bz)) || isSolid(w.get(bx, by + 1, bz))) return true;
       if (r.kind === 'car' && !isSolid(w.get(bx, by - 1, bz))) return true; // no driving off a ledge
     }
@@ -180,6 +180,7 @@ export class Rides {
     }
     const turn = -inp.steer * (r.flying ? 1.3 : r.v > 0.5 ? 1 : 0) * dt;
     const nh = r.h + turn;
+    const SIZE = this.world.size;
     const nx = Math.max(3, Math.min(SIZE - 3, r.pos.x + Math.sin(nh) * r.v * dt));
     const nz = Math.max(3, Math.min(SIZE - 3, r.pos.z + Math.cos(nh) * r.v * dt));
     const ny = Math.min(80, r.pos.y + r.vy * dt);

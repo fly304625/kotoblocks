@@ -1,8 +1,9 @@
 // City people who stroll around the blocks on the sidewalks and say hello.
 // Simple original box figures. Original code, MIT.
 import * as THREE from 'three';
-import { LOTS, LOT_W, G } from './world.js';
+import { LOT_W, G } from './world.js';
 import { mulberry32 } from './noise.js';
+import { METRO_BIG } from './metro.js';
 
 const SKIN = ['#f7d5b8', '#eab894', '#cf956c', '#9a6644', '#6e4630', '#f3c9a3'];
 const HAIR = ['#2b1d14', '#5a3a22', '#d2a96a', '#151515', '#a0522d', '#e9dcc0', '#8a8a8a', '#c0392b'];
@@ -105,7 +106,8 @@ export function buildFigure(rand, kid, outfit) {
 }
 
 class Person {
-  constructor(scene, rand, li, lj, home) {
+  // rect: the pavement ring around a city block that this person walks along
+  constructor(scene, rand, rect, home) {
     this.rand = rand;
     const kid = rand() < 0.25;
     this.kid = kid;
@@ -114,10 +116,10 @@ class Person {
     const g = fig.g;
     scene.add(g);
     this.g = g;
-    this.ax = LOTS[li] + 1.5; this.bx = LOTS[li] + LOT_W - 1.5;
-    this.az = LOTS[lj] + 1.5; this.bz = LOTS[lj] + LOT_W - 1.5;
-    this.side = this.bx - this.ax;
-    this.p = rand() * this.side * 4;
+    const r = rect || { ax: 0, bx: 1, az: 0, bz: 1 };
+    this.ax = r.ax; this.bx = r.bx; this.az = r.az; this.bz = r.bz;
+    this.sx = this.bx - this.ax; this.sz = this.bz - this.az;
+    this.p = rand() * (this.sx + this.sz) * 2;
     this.dir = rand() < 0.5 ? 1 : -1;
     this.speed = (kid ? 1.5 : 1.0) + rand() * 0.5;
     this.pos = new THREE.Vector3();
@@ -146,15 +148,15 @@ class Person {
   }
 
   pathPoint(p) {
-    const P = this.side * 4;
+    const sx = this.sx, sz = this.sz, P = (sx + sz) * 2;
     p = ((p % P) + P) % P;
-    const side = Math.floor(p / this.side), f = p - side * this.side;
-    switch (side) {
-      case 0: return [this.ax + f, this.az, 1, 0];
-      case 1: return [this.bx, this.az + f, 0, 1];
-      case 2: return [this.bx - f, this.bz, -1, 0];
-      default: return [this.ax, this.bz - f, 0, -1];
-    }
+    if (p < sx) return [this.ax + p, this.az, 1, 0];
+    p -= sx;
+    if (p < sz) return [this.bx, this.az + p, 0, 1];
+    p -= sz;
+    if (p < sx) return [this.bx - p, this.bz, -1, 0];
+    p -= sx;
+    return [this.ax, this.bz - p, 0, -1];
   }
 
   place() {
@@ -249,16 +251,36 @@ export class Crowd {
     this.scene = scene;
     this.people = [];
     const rand = mulberry32(seed ^ 0xbeef);
-    for (let li = 0; li < LOTS.length; li++) for (let lj = 0; lj < LOTS.length; lj++) {
+    const L = world.lots, big = world.loc === 'metro';
+    const rect = (li, lj, w = 1, d = 1) => ({ ax: L[li] + 1.5, bx: L[li + w - 1] + LOT_W - 1.5, az: L[lj] + 1.5, bz: L[lj + d - 1] + LOT_W - 1.5 });
+    if (big) {
+      // the megacity: one or two people around each block, more around the parks and the big places
+      const seen = new Set();
+      for (const b of METRO_BIG) {
+        for (let a = 0; a < b.w; a++) for (let c = 0; c < b.d; c++) seen.add((b.li + a) + ',' + (b.lj + c));
+        for (let k = 0; k < b.w * b.d * 2; k++) this.people.push(new Person(scene, rand, rect(b.li, b.lj, b.w, b.d)));
+      }
+      for (let li = 0; li < L.length; li++) for (let lj = 0; lj < L.length; lj++) {
+        if (seen.has(li + ',' + lj)) continue;
+        const ring = Math.max(Math.abs(li - 5.5), Math.abs(lj - 5.5));
+        const n = world.lotKinds[li][lj] === 'park' ? 2 : ring < 3 ? 2 : 1;
+        for (let k = 0; k < n; k++) this.people.push(new Person(scene, rand, rect(li, lj)));
+      }
+      return;
+    }
+    for (let li = 0; li < L.length; li++) for (let lj = 0; lj < L.length; lj++) {
       const n = world.lotKinds[li][lj] === 'park' ? 3 : 2;
-      for (let k = 0; k < n; k++) this.people.push(new Person(scene, rand, li, lj));
+      for (let k = 0; k < n; k++) this.people.push(new Person(scene, rand, rect(li, lj)));
     }
   }
   update(dt, game) {
     const pp = game.player.pos;
     for (const p of this.people) {
+      const near = Math.abs(p.pos.x - pp.x) < 70 && Math.abs(p.pos.z - pp.z) < 70;
+      p.g.visible = near;
+      // far away people only take a step now and then: the megacity has a lot of them
+      if (!near && !p.label) { p.farT = (p.farT || 0) + dt; if (p.farT < 0.3) continue; const step = p.farT; p.farT = 0; p.update(step, game); continue; }
       p.update(dt, game);
-      p.g.visible = Math.abs(p.pos.x - pp.x) < 70 && Math.abs(p.pos.z - pp.z) < 70;
     }
   }
   snapshot() { const a = []; for (const p of this.people) a.push(+p.pos.x.toFixed(2), +p.pos.z.toFixed(2), +p.yaw.toFixed(2)); return a; }
@@ -280,7 +302,7 @@ export class Villagers {
         const y = world.groundNear(x, h.y0 + 2, z);
         if (Math.abs(y - (h.y0 + 1)) > 3 || world.get(Math.floor(x), y - 1, Math.floor(z)) === 10) continue;
         if (x > h.x0 - 1 && x < h.x0 + 16 && z > h.z0 - 1 && z < h.z0 + 12) continue; // not inside the house
-        const p = new Person(scene, rand, 0, 0, new THREE.Vector3(x, y, z));
+        const p = new Person(scene, rand, null, new THREE.Vector3(x, y, z));
         p.wander = { t: rand() * 3 };
         this.people.push(p);
         break;

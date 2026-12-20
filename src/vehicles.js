@@ -1,17 +1,17 @@
 // City traffic: cars, vans and buses that drive on the right, take turns at
 // crossroads and always stop for the player, the cats and people. Original code, MIT.
 import * as THREE from 'three';
-import { ROADS, G } from './world.js';
+import { G } from './world.js';
 import { B } from './blocks.js';
 import { mulberry32 } from './noise.js';
 
-const C = ROADS.map((r) => r + 2.5); // road centre lines = crossroad centres
-const N = C.length;
-const L = C[1] - C[0];
+// the road grid of the current world (set when the traffic starts; there is one at a time)
+let C = [], N = 0, L = 30, CLOSED = new Set();
 const STOP = 2.6;
 const LANE = 1.25;
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const valid = (i, j) => i >= 0 && j >= 0 && i < N && j < N;
+const open = (i, j, d) => valid(i + DIRS[d][0], j + DIRS[d][1]) && !CLOSED.has(`${i},${j},${i + DIRS[d][0]},${j + DIRS[d][1]}`);
 
 const geoCache = new Map(), matCache = new Map();
 const geo = (w, h, d) => { const k = `${w},${h},${d}`; if (!geoCache.has(k)) geoCache.set(k, new THREE.BoxGeometry(w, h, d)); return geoCache.get(k); };
@@ -92,7 +92,7 @@ class Vehicle {
     const opts = [];
     for (let k = 0; k < 4; k++) {
       if (k === (this.dir + 2) % 4) continue;
-      if (!valid(bi + DIRS[k][0], bj + DIRS[k][1])) continue;
+      if (!open(bi, bj, k)) continue;
       opts.push(k);
       if (k === this.dir) opts.push(k); // going straight is a bit more likely
     }
@@ -150,16 +150,21 @@ export class Traffic {
     this.world = world;
     this.reserved = new Map();
     this.vehicles = [];
+    C = world.roads.map((r) => r + 2.5); // road centre lines = crossroad centres
+    N = C.length; L = C[1] - C[0]; CLOSED = world.closed || new Set();
+    const big = world.size > 200;
     const rand = mulberry32(seed ^ 0x5eed);
     const segs = [];
     for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) for (let d = 0; d < 4; d++)
-      if (valid(i + DIRS[d][0], j + DIRS[d][1])) segs.push([i, j, d]);
+      if (open(i, j, d)) segs.push([i, j, d]);
     for (let k = segs.length - 1; k > 0; k--) { const m = Math.floor(rand() * (k + 1)); [segs[k], segs[m]] = [segs[m], segs[k]]; }
     const colors = ['#e8443a', '#3a7be8', '#f2c230', '#ffffff', '#38b26a', '#ff8c2e', '#8e5be8', '#2fc0c8', '#ff7aa8'];
     const plan = [];
-    for (let k = 0; k < 26; k++) plan.push(['car', colors[k % colors.length]]);
-    plan.push(['bus', '#2f7de0'], ['bus', '#f2b51c'], ['bus', '#38b26a'], ['bus', '#e8443a']);
-    plan.push(['van', '#e8443a'], ['van', '#3a7be8'], ['van', '#38b26a'], ['van', '#ff8c2e']);
+    for (let k = 0; k < (big ? 80 : 26); k++) plan.push(['car', colors[k % colors.length]]);
+    for (let r = 0; r < (big ? 2 : 1); r++) {
+      plan.push(['bus', '#2f7de0'], ['bus', '#f2b51c'], ['bus', '#38b26a'], ['bus', '#e8443a']);
+      plan.push(['van', '#e8443a'], ['van', '#3a7be8'], ['van', '#38b26a'], ['van', '#ff8c2e']);
+    }
     plan.forEach(([kind, color], k) => {
       const [i, j, d] = segs[k];
       this.vehicles.push(new Vehicle(scene, kind, color, i, j, d, STOP + 2 + rand() * (L - 2 * STOP - 8), rand));

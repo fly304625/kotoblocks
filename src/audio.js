@@ -39,6 +39,7 @@ export class Audio {
   sticker() { [880, 1175, 1568].forEach((f, i) => setTimeout(() => this.tone(f, 0.14, 'sine', 0.09, 200), i * 90)); }
   coin() { this.tone(1320, 0.07, 'square', 0.06); setTimeout(() => this.tone(1760, 0.14, 'square', 0.06), 70); }
   jingle() { [[784, 0], [1047, 140], [1319, 280], [1175, 420], [1047, 560], [880, 700], [1047, 840], [1568, 1000]].forEach(([f, t]) => setTimeout(() => this.tone(f, 0.16, 'triangle', 0.09), t)); }
+  bell() { for (let i = 0; i < 6; i++) setTimeout(() => this.tone(i % 2 ? 1250 : 1400, 0.09, 'triangle', 0.08), i * 95); }
   boing() { this.tone(220, 0.25, 'sine', 0.12, 500); }
   chirp() { [1800, 2400, 2000].forEach((f, i) => setTimeout(() => this.tone(f, 0.07, 'sine', 0.07, 500), i * 90)); }
   hiss() { this.noise(0.15, 0.06, 4000); }

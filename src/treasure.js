@@ -1,6 +1,5 @@
 // Hidden treasure chests. Koko gives "warm / cold" hints. Each player finds their own.
 import * as THREE from 'three';
-import { SIZE, HEIGHT } from './world.js';
 import { B } from './blocks.js';
 import { mulberry32 } from './noise.js';
 
@@ -28,7 +27,7 @@ function chestMesh() {
 export class Treasures {
   constructor(game, opened) {
     this.game = game;
-    const w = game.world;
+    const w = game.world, SIZE = w.size, HEIGHT = w.height;
     this.opened = new Set(Array.isArray(opened) ? opened.filter((i) => Number.isInteger(i) && i >= 0 && i < CHESTS) : []);
     this.list = [];
     const rand = mulberry32((w.seed ^ 0x7ea5) >>> 0);
@@ -56,7 +55,7 @@ export class Treasures {
       if (!OK_GROUND.has(below) || y >= HEIGHT - 2 || y < 3) continue;
       if (w.get(x, y, z) !== B.AIR || w.get(x, y + 1, z) !== B.AIR) continue;
       if (hi && x >= hi.x0 - 2 && x <= hi.x0 + 19 && z >= hi.z0 - 2 && z <= hi.z0 + 12) continue;
-      if (!last && w.loc === 'city' && y > 12) continue; // in the city the others stay on the ground
+      if (!last && w.urban && y > 12) continue; // in the city the others stay on the ground
       if (used.some(([ux, uz]) => Math.hypot(ux - x, uz - z) < 25)) continue;
       used.push([x, z]);
       const m = chestMesh();
