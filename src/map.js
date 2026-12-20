@@ -1,6 +1,6 @@
 // Minimap in the corner and a big map on tap / M key. North is up.
 import { B } from './blocks.js';
-import { SIZE, HEIGHT, LOTS, LOT_W } from './world.js';
+import { LOT_W } from './world.js';
 
 const COL = {
   [B.GRASS]: [104, 186, 84], [B.DIRT]: [150, 108, 70], [B.STONE]: [150, 150, 158], [B.SAND]: [236, 214, 150],
@@ -17,7 +17,6 @@ export class GameMap {
   constructor(game) {
     this.game = game;
     this.base = document.createElement('canvas');
-    this.base.width = this.base.height = SIZE;
     this.bctx = this.base.getContext('2d');
     this.mini = document.getElementById('minimap');
     this.big = document.getElementById('bigmap');
@@ -33,6 +32,8 @@ export class GameMap {
   // full redraw of the top-down picture when a world starts
   build(world) {
     this.world = world;
+    const SIZE = world.size;
+    if (this.base.width !== SIZE) { this.base.width = this.base.height = SIZE; this.bctx = this.base.getContext('2d'); }
     this.img = this.bctx.createImageData(SIZE, SIZE);
     for (let z = 0; z < SIZE; z++) for (let x = 0; x < SIZE; x++) this.column(x, z);
     this.bctx.putImageData(this.img, 0, 0);
@@ -42,7 +43,7 @@ export class GameMap {
 
   column(x, z) {
     const w = this.world;
-    let y = HEIGHT - 1, b = B.AIR;
+    let y = w.height - 1, b = B.AIR;
     for (; y >= 0; y--) { b = w.get(x, y, z); if (b !== B.AIR) break; }
     const c = COL[b] || [128, 128, 128];
     // taller things look lighter, so buildings stand out from the streets
@@ -51,14 +52,15 @@ export class GameMap {
     // a soft edge where the height drops: gives buildings an outline
     const yn = this.topY(x - 1, z), yz = this.topY(x, z - 1);
     if (yn > y + 1 || yz > y + 1) { r *= 0.7; g *= 0.7; bl *= 0.7; }
-    const i = (z * SIZE + x) * 4;
+    const i = (z * w.size + x) * 4;
     const d = this.img.data;
     d[i] = r; d[i + 1] = g; d[i + 2] = bl; d[i + 3] = 255;
   }
 
   topY(x, z) {
-    if (x < 0 || z < 0 || x >= SIZE || z >= SIZE) return 0;
-    for (let y = HEIGHT - 1; y >= 0; y--) if (this.world.get(x, y, z) !== B.AIR) return y;
+    const w = this.world;
+    if (x < 0 || z < 0 || x >= w.size || z >= w.size) return 0;
+    for (let y = w.height - 1; y >= 0; y--) if (this.world.get(x, y, z) !== B.AIR) return y;
     return 0;
   }
 
@@ -116,7 +118,7 @@ export class GameMap {
     cv.style.width = cv.style.height = css + 'px';
     const px = css * (window.devicePixelRatio || 1) | 0;
     if (cv.width !== px) cv.width = cv.height = px;
-    const S = cv.width, sc = S / SIZE, p = this.game.player.pos;
+    const S = cv.width, sc = S / this.world.size, p = this.game.player.pos;
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(this.base, 0, 0, S, S);
     ctx.save(); ctx.scale(sc, sc);
@@ -128,8 +130,15 @@ export class GameMap {
       ctx.font = `900 ${S * 0.04}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText('🏠', hx, hz); ctx.textBaseline = 'alphabetic';
     }
-    if (this.world.loc === 'city') { // street names would be too much; mark the central square instead
-      const c = (LOTS[2] + LOT_W / 2) * sc;
+    if (this.world.landmarks.length) { // places worth finding in the megacity
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const m of this.world.landmarks) {
+        ctx.font = `900 ${S * (m.small ? 0.022 : 0.04)}px sans-serif`;
+        ctx.fillText(m.icon, m.x * sc, m.z * sc);
+      }
+      ctx.textBaseline = 'alphabetic';
+    } else if (this.world.loc === 'city') { // street names would be too much; mark the central square instead
+      const c = (this.world.lots[2] + LOT_W / 2) * sc;
       ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = `900 ${S * 0.03}px sans-serif`; ctx.textAlign = 'center';
       ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = S * 0.006;
       ctx.strokeText('⛲', c, c + S * 0.01); ctx.fillText('⛲', c, c + S * 0.01);

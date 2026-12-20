@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import { B, BLOCKS, isOpaque, isSolid } from './blocks.js';
 import { mulberry32, makeNoise2D, fbm, hash2 } from './noise.js';
 
-export const LOCATIONS = ['city', 'island', 'snow'];
+export const LOCATIONS = ['city', 'metro', 'island', 'snow'];
 const SEA = 12;
 import { tileUV } from './textures.js';
+import { METRO } from './metro.js';
 
 export const CHUNK = 16;
 export const CHUNKS = 12; // 12x12 chunks
@@ -16,9 +17,10 @@ export const ROADS = [2, 32, 62, 92, 122, 152, 182]; // road strips, 5 wide
 export const ROAD_W = 5;
 export const LOTS = [7, 37, 67, 97, 127, 157]; // city blocks, 25 wide (2-tile sidewalk ring)
 export const LOT_W = 25;
+export const METRO_SIZE = 384, METRO_HEIGHT = 64;
+export const METRO_ROADS = Array.from({ length: 13 }, (_, i) => 2 + i * 30);
+export const METRO_LOTS = Array.from({ length: 12 }, (_, i) => 7 + i * 30);
 export const HOME_W = 15, HOME_D = 11;
-const roadAt = (v) => { for (const r of ROADS) if (v >= r && v < r + ROAD_W) return r; return -1; };
-const lotAt = (v) => { for (let i = 0; i < LOTS.length; i++) if (v >= LOTS[i] && v < LOTS[i] + LOT_W) return i; return -1; };
 
 // face definitions: normal, corners BL, BR, TR, TL (as seen from outside)
 const FACES = [
@@ -35,7 +37,17 @@ export class World {
   constructor(seed, edits = [], loc = 'city') {
     this.seed = seed;
     this.loc = loc;
-    this.data = new Uint8Array(SIZE * SIZE * HEIGHT);
+    // the megacity is four times as big as the other places and taller
+    const big = loc === 'metro';
+    this.urban = loc === 'city' || big;
+    this.size = big ? METRO_SIZE : SIZE;
+    this.height = big ? METRO_HEIGHT : HEIGHT;
+    this.chunks = this.size / CHUNK;
+    this.roads = big ? METRO_ROADS : ROADS;
+    this.lots = big ? METRO_LOTS : LOTS;
+    this.mid = big ? 5 : 2; // the lot with the central square
+    this.landmarks = [];
+    this.data = new Uint8Array(this.size * this.size * this.height);
     this.edits = new Map(edits);
     this.meshes = new Map();
     this.dirty = new Set();
@@ -43,8 +55,11 @@ export class World {
     for (const [i, b] of this.edits) this.data[i] = b;
   }
 
-  idx(x, y, z) { return (y * SIZE + z) * SIZE + x; }
-  inside(x, y, z) { return x >= 0 && z >= 0 && y >= 0 && x < SIZE && z < SIZE && y < HEIGHT; }
+  roadAt(v) { for (const r of this.roads) if (v >= r && v < r + ROAD_W) return r; return -1; }
+  lotAt(v) { const L = this.lots; for (let i = 0; i < L.length; i++) if (v >= L[i] && v < L[i] + LOT_W) return i; return -1; }
+
+  idx(x, y, z) { return (y * this.size + z) * this.size + x; }
+  inside(x, y, z) { return x >= 0 && z >= 0 && y >= 0 && x < this.size && z < this.size && y < this.height; }
 
   get(x, y, z) {
     if (y < 0) return B.STONE;
@@ -54,9 +69,9 @@ export class World {
 
   // for physics: outside horizontal bounds is a wall
   solidAt(x, y, z) {
-    if (x < 0 || z < 0 || x >= SIZE || z >= SIZE) return true;
+    if (x < 0 || z < 0 || x >= this.size || z >= this.size) return true;
     if (y < 0) return true;
-    if (y >= HEIGHT) return false;
+    if (y >= this.height) return false;
     return isSolid(this.data[this.idx(x, y, z)]);
   }
 
@@ -81,19 +96,19 @@ export class World {
   }
 
   markDirty(cx, cz) {
-    if (cx >= 0 && cz >= 0 && cx < CHUNKS && cz < CHUNKS) this.dirty.add(cx + ',' + cz);
+    if (cx >= 0 && cz >= 0 && cx < this.chunks && cz < this.chunks) this.dirty.add(cx + ',' + cz);
   }
 
   generate() {
-    if (this.loc === 'city') this.generateCity();
+    if (this.urban) this.generateCity();
     else this.generateNature();
   }
 
   // ---------- island and snowy valley ----------
   heightAt(x, z) {
     const n = this.noise;
-    const cx = x - SIZE / 2, cz = z - SIZE / 2;
-    const d = Math.sqrt(cx * cx + cz * cz) / (SIZE / 2); // 0 centre .. 1 edge
+    const cx = x - this.size / 2, cz = z - this.size / 2;
+    const d = Math.sqrt(cx * cx + cz * cz) / (this.size / 2); // 0 centre .. 1 edge
     const hills = fbm(n, x / 40, z / 40, 4);
     if (this.loc === 'snow') {
       // a valley with a frozen lake, ringed by tall mountains
@@ -101,22 +116,22 @@ export class World {
       const lake = Math.max(0, 1 - Math.hypot(cx + 20, cz - 15) / 26) * 9;
       const peaks = Math.max(0, fbm(n, x / 45 + 100, z / 45 - 100, 3)) * 18;
       const h = SEA + 3 + hills * 6 + ring + peaks * Math.min(1, d * 1.4) - lake;
-      return Math.max(2, Math.min(HEIGHT - 6, Math.floor(h)));
+      return Math.max(2, Math.min(this.height - 6, Math.floor(h)));
     }
     const shape = fbm(n, x / 90 + 50, z / 90 + 50, 3) * 0.6;
     const island = 1 - Math.pow(Math.min(1, d + shape * 0.6), 2.2);
     const mountain = Math.max(0, fbm(n, x / 60 + 100, z / 60 - 100, 3)) * 34;
     const h = SEA - 6 + island * 14 + hills * 8 + mountain * island;
-    return Math.max(2, Math.min(HEIGHT - 8, Math.floor(h)));
+    return Math.max(2, Math.min(this.height - 8, Math.floor(h)));
   }
 
   generateNature() {
     this.noise = makeNoise2D(this.seed);
     const snow = this.loc === 'snow';
-    const heights = new Int16Array(SIZE * SIZE);
-    for (let z = 0; z < SIZE; z++) for (let x = 0; x < SIZE; x++) {
+    const heights = new Int16Array(this.size * this.size);
+    for (let z = 0; z < this.size; z++) for (let x = 0; x < this.size; x++) {
       const h = this.heightAt(x, z);
-      heights[z * SIZE + x] = h;
+      heights[z * this.size + x] = h;
       for (let y = 0; y <= Math.max(h, SEA); y++) {
         let b;
         if (y > h) b = snow && y === SEA ? B.ICE : B.WATER;
@@ -132,10 +147,10 @@ export class World {
     }
     // trees
     const ground = snow ? B.SNOW : B.GRASS;
-    for (let z = 3; z < SIZE - 3; z++) for (let x = 3; x < SIZE - 3; x++) {
-      const h = heights[z * SIZE + x];
+    for (let z = 3; z < this.size - 3; z++) for (let x = 3; x < this.size - 3; x++) {
+      const h = heights[z * this.size + x];
       if (this.data[this.idx(x, h, z)] !== ground || h > 30) continue;
-      if (Math.hypot(x - SIZE / 2, z - SIZE / 2) < 9) continue; // open meadow at the spawn
+      if (Math.hypot(x - this.size / 2, z - this.size / 2) < 9) continue; // open meadow at the spawn
       const forest = fbm(this.noise, x / 30 + 300, z / 30, 2);
       const chance = forest > 0.1 ? 0.04 : 0.006;
       if (hash2(x, z, this.seed) > chance) continue;
@@ -152,7 +167,7 @@ export class World {
         }
       }
     }
-    if (snow) this.snowman(SIZE / 2 + 4, SIZE / 2 - 3);
+    if (snow) this.snowman(this.size / 2 + 4, this.size / 2 - 3);
     // a cosy home near the start, on the flattest dry spot close to the middle
     const site = this.homeSite();
     if (site) {
@@ -162,7 +177,7 @@ export class World {
   }
 
   homeSite() {
-    const c = SIZE / 2;
+    const c = this.size / 2;
     for (let r = 0; r < 60; r += 2) for (let a = 0; a < 24; a++) {
       const x = Math.floor(c + Math.cos(a / 24 * Math.PI * 2) * r) - 8, z = Math.floor(c + Math.sin(a / 24 * Math.PI * 2) * r) - 6;
       let lo = 99, hi = 0, ok = true;
@@ -181,10 +196,10 @@ export class World {
   home(x0, z0, y0, snow) {
     const S = (x, y, z, b) => this.S2(x, y, z, b);
     const W = HOME_W, D = HOME_D, H = 5;
-    const ground = this.loc === 'city' ? B.SIDEWALK : snow ? B.SNOW : B.GRASS;
+    const ground = this.urban ? B.SIDEWALK : snow ? B.SNOW : B.GRASS;
     // level the pad (with a margin and a path in front of the door)
     for (let x = x0 - 1; x <= x0 + W + 3; x++) for (let z = z0 - 1; z <= z0 + D; z++) {
-      for (let y = y0 + 1; y < HEIGHT; y++) S(x, y, z, B.AIR);
+      for (let y = y0 + 1; y < this.height; y++) S(x, y, z, B.AIR);
       for (let y = Math.max(1, y0 - 4); y < y0; y++) if (!isSolid(this.get(x, y, z))) S(x, y, z, B.DIRT);
       S(x, y0, z, ground);
     }
@@ -248,31 +263,32 @@ export class World {
     this.rand = rand;
     const S = (x, y, z, b) => { if (this.inside(x, y, z)) d[this.idx(x, y, z)] = b; };
     this.S = S;
-    for (let z = 0; z < SIZE; z++) for (let x = 0; x < SIZE; x++) {
+    for (let z = 0; z < this.size; z++) for (let x = 0; x < this.size; x++) {
       for (let y = 0; y < G; y++) S(x, y, z, y < G - 3 ? B.STONE : B.DIRT);
-      const rx = roadAt(x), rz = roadAt(z), lx = lotAt(x), lz = lotAt(z);
+      const rx = this.roadAt(x), rz = this.roadAt(z), lx = this.lotAt(x), lz = this.lotAt(z);
       let top = B.GRASS;
       if (rx >= 0 || rz >= 0) {
         top = B.ASPHALT;
         if (rz >= 0 && rx < 0) { // road along x
           if (z === rz + 2 && ((x >> 1) & 1)) top = B.LINE_X;
-          if (lx >= 0) { const o = x - LOTS[lx]; if (o <= 1 || o >= LOT_W - 2) top = B.ZEBRA_X; }
+          if (lx >= 0) { const o = x - this.lots[lx]; if (o <= 1 || o >= LOT_W - 2) top = B.ZEBRA_X; }
         } else if (rx >= 0 && rz < 0) { // road along z
           if (x === rx + 2 && ((z >> 1) & 1)) top = B.LINE_Z;
-          if (lz >= 0) { const o = z - LOTS[lz]; if (o <= 1 || o >= LOT_W - 2) top = B.ZEBRA_Z; }
+          if (lz >= 0) { const o = z - this.lots[lz]; if (o <= 1 || o >= LOT_W - 2) top = B.ZEBRA_Z; }
         }
       } else if (lx >= 0 && lz >= 0) {
-        const ox = x - LOTS[lx], oz = z - LOTS[lz];
+        const ox = x - this.lots[lx], oz = z - this.lots[lz];
         if (ox <= 1 || oz <= 1 || ox >= LOT_W - 2 || oz >= LOT_W - 2) top = B.SIDEWALK;
       }
       S(x, G, z, top);
     }
+    if (this.loc === 'metro') { this.generateMetro(); return; }
     // lots
     this.lotKinds = [];
-    for (let li = 0; li < LOTS.length; li++) {
+    for (let li = 0; li < this.lots.length; li++) {
       this.lotKinds[li] = [];
-      for (let lj = 0; lj < LOTS.length; lj++) {
-        const x0 = LOTS[li], z0 = LOTS[lj];
+      for (let lj = 0; lj < this.lots.length; lj++) {
+        const x0 = this.lots[li], z0 = this.lots[lj];
         // street lamps on the outer sidewalk row
         for (const o of [4, 12, 20]) {
           this.lamp(x0 + o, z0); this.lamp(x0 + o, z0 + LOT_W - 1);
@@ -500,8 +516,8 @@ export class World {
     }, B.CONCRETE, 3);
     if (h >= 27) { // antenna with a light on the tallest towers
       const ax = x0 + (w >> 1), az = z0 + (d >> 1);
-      for (let y = G + 2 + h; y < Math.min(HEIGHT - 1, G + 6 + h); y++) this.S(ax, y, az, B.CONCRETE);
-      this.S(ax, Math.min(HEIGHT - 1, G + 6 + h), az, B.LAMP);
+      for (let y = G + 2 + h; y < Math.min(this.height - 1, G + 6 + h); y++) this.S(ax, y, az, B.CONCRETE);
+      this.S(ax, Math.min(this.height - 1, G + 6 + h), az, B.LAMP);
     }
     for (let x = x0; x < x0 + w; x++) for (let z = z0; z < z0 + d; z++) {
       this.S(x, G + 1 + h, z, B.ROOF);
@@ -511,14 +527,14 @@ export class World {
 
   surfaceY(x, z) { // first air above the topmost solid block
     x = Math.floor(x); z = Math.floor(z);
-    for (let y = HEIGHT - 1; y >= 0; y--) if (isSolid(this.get(x, y, z))) return y + 1;
+    for (let y = this.height - 1; y >= 0; y--) if (isSolid(this.get(x, y, z))) return y + 1;
     return 0;
   }
 
   // nearest standing spot at (x, z) close to height y
   groundNear(x, y, z) {
     x = Math.floor(x); z = Math.floor(z);
-    for (let yy = Math.min(HEIGHT - 2, Math.floor(y) + 3); yy >= 1; yy--)
+    for (let yy = Math.min(this.height - 2, Math.floor(y) + 3); yy >= 1; yy--)
       if (isSolid(this.get(x, yy - 1, z)) && !isSolid(this.get(x, yy, z)) && !isSolid(this.get(x, yy + 1, z))) return yy;
     return this.surfaceY(x, z);
   }
@@ -526,11 +542,13 @@ export class World {
   findSpawn() {
     this.spawnYaw = -Math.PI / 2;
     // city: on the central square, looking down the main street at the skyscrapers
-    if (this.loc === 'city') return new THREE.Vector3(LOTS[2] + 18.5, G + 1, LOTS[2] + 10.5);
+    if (this.loc === 'city') return new THREE.Vector3(this.lots[2] + 18.5, G + 1, this.lots[2] + 10.5);
+    // megacity: on the west side of the central square, looking at the school across the street
+    if (this.loc === 'metro') { this.spawnYaw = Math.PI / 2; return new THREE.Vector3(this.lots[this.mid] + 3.5, G + 1, this.lots[this.mid] + 8.5); }
     this.spawnYaw = 0;
     if (this.spawnOverride) { const o = this.spawnOverride; this.spawnYaw = o.yaw; return new THREE.Vector3(o.x, o.y, o.z); }
-    const c = SIZE / 2;
-    for (let r = 0; r < SIZE / 2; r++) {
+    const c = this.size / 2;
+    for (let r = 0; r < this.size / 2; r++) {
       for (let a = 0; a < 16; a++) {
         const x = Math.floor(c + Math.cos(a / 16 * Math.PI * 2) * r), z = Math.floor(c + Math.sin(a / 16 * Math.PI * 2) * r);
         const y = this.surfaceY(x, z);
@@ -538,14 +556,24 @@ export class World {
         if (y > SEA + 1 && (below === B.GRASS || below === B.SAND || below === B.SNOW)) return new THREE.Vector3(x + 0.5, y + 0.01, z + 0.5);
       }
     }
-    return new THREE.Vector3(c, HEIGHT - 2, c);
+    return new THREE.Vector3(c, this.height - 2, c);
   }
 
   // ---------- meshing ----------
   buildAll(scene, materials) {
     this.scene = scene;
     this.materials = materials;
-    for (let cz = 0; cz < CHUNKS; cz++) for (let cx = 0; cx < CHUNKS; cx++) this.buildChunk(cx, cz);
+    for (let cz = 0; cz < this.chunks; cz++) for (let cx = 0; cx < this.chunks; cx++) this.buildChunk(cx, cz);
+  }
+
+  // hide chunks that are lost in the fog anyway (the megacity is big)
+  cull(px, pz, far) {
+    for (const [k, ms] of this.meshes) {
+      const i = k.indexOf(','), cx = +k.slice(0, i), cz = +k.slice(i + 1);
+      const dx = Math.max(0, Math.abs(px - (cx + 0.5) * CHUNK) - CHUNK / 2), dz = Math.max(0, Math.abs(pz - (cz + 0.5) * CHUNK) - CHUNK / 2);
+      const v = dx * dx + dz * dz < far * far;
+      for (const m of ms) m.visible = v;
+    }
   }
 
   updateDirty() {
@@ -565,7 +593,7 @@ export class World {
     const opaque = { pos: [], nor: [], uv: [], col: [], idx: [] };
     const trans = { pos: [], nor: [], uv: [], col: [], idx: [] };
     const x0 = cx * CHUNK, z0 = cz * CHUNK;
-    for (let y = 0; y < HEIGHT; y++) for (let z = z0; z < z0 + CHUNK; z++) for (let x = x0; x < x0 + CHUNK; x++) {
+    for (let y = 0; y < this.height; y++) for (let z = z0; z < z0 + CHUNK; z++) for (let x = x0; x < x0 + CHUNK; x++) {
       const b = this.data[this.idx(x, y, z)];
       if (b === B.AIR) continue;
       const def = BLOCKS[b];
@@ -688,3 +716,5 @@ export function moveBox(world, pos, vel, halfW, height, dt) {
 export function inWater(world, pos) {
   return world.get(Math.floor(pos.x), Math.floor(pos.y + 0.4), Math.floor(pos.z)) === B.WATER;
 }
+
+Object.assign(World.prototype, METRO);

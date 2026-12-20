@@ -2,7 +2,7 @@
 // Everything stays on this device.
 import * as THREE from 'three';
 import { B, PLACEABLE } from './blocks.js';
-import { ROADS, LOTS, LOT_W, G } from './world.js';
+import { G } from './world.js';
 import { SHOP_HATS } from './outfit.js';
 import { DECOR } from './decor.js';
 import { Shelter } from './shelter.js';
@@ -92,7 +92,7 @@ export class Life {
   setupWorld() {
     const g = this.game, w = g.world;
     let x, z;
-    if (w.loc === 'city') { x = LOTS[2] + 21.5; z = LOTS[2] + 14.5; }
+    if (w.urban) { x = w.lots[w.mid] + 21.5; z = w.lots[w.mid] + 14.5; }
     else if (w.homeInfo) { x = w.homeInfo.x0 + 19.5; z = w.homeInfo.z0 + 8.5; }
     else { x = g.spawn.x + 3; z = g.spawn.z + 3; }
     const spot = this.freeSpot(x, z, g.spawn.y);
@@ -108,29 +108,29 @@ export class Life {
     this.board = grp;
     this.boardPos = new THREE.Vector3(spot[0], spot[1], spot[2]);
     this.houseSign();
-    this.reserved = w.loc === 'city' ? [{ x: LOTS[2] + 12.5, z: LOTS[2] + 12.5, r: 10 }] : []; // the central square is kept for the festival
+    this.reserved = w.urban ? [{ x: w.lots[w.mid] + 12.5, z: w.lots[w.mid] + 12.5, r: 10 }] : []; // the central square is kept for the festival
     this.shelter = new Shelter(g);
-    const c = this.spotFor('shelter', 7, w.loc === 'city' ? 90 : 60, w.loc === 'city' ? new THREE.Vector3(LOTS[2] + 12.5, G + 1, LOTS[1] + 12.5) : null);
+    const c = this.spotFor('shelter', 7, w.urban ? 90 : 60, w.urban ? new THREE.Vector3(w.lots[w.mid] + 12.5, G + 1, w.lots[w.mid - 1] + 12.5) : null);
     if (c) { this.shelter.setup(new THREE.Vector3(c[0], c[1], c[2])); this.reserved.push({ x: c[0], z: c[2], r: 4.5 }); }
     this.farm = new Farm(g, w.loc);
-    const f = this.spotFor('farm', 9, w.loc === 'city' ? 90 : 60);
+    const f = this.spotFor('farm', 9, w.urban ? 90 : 60);
     if (f) { this.farm.setup(new THREE.Vector3(f[0], f[1], f[2] - 0.6)); this.reserved.push({ x: f[0], z: f[2], r: 5.5 }); }
     this.cafe = new Cafe(g);
-    const cf = this.spotFor('cafe', 5, w.loc === 'city' ? 90 : 60);
+    const cf = this.spotFor('cafe', 5, w.urban ? 90 : 60);
     if (cf) { this.cafe.setup(new THREE.Vector3(cf[0], cf[1], cf[2] - 1)); this.reserved.push({ x: cf[0], z: cf[2], r: 3.5 }); }
     this.deeds = new Deeds(g);
     this.fair = new Fair(g);
-    if (w.loc === 'city') this.fair.setup(new THREE.Vector3(LOTS[2] + 12.5, G + 1, LOTS[2] + 12.5), true); // around the fountain
+    if (w.urban) this.fair.setup(new THREE.Vector3(w.lots[w.mid] + 12.5, G + 1, w.lots[w.mid] + 12.5), true); // around the fountain
     else {
       const fa = this.spotFor('fair', 11, 60, null, 6) || this.spotFor('fair', 9, 90, null, 6) || this.spotFor('fair', 7, 90, null, 6);
       if (fa) { this.fair.setup(new THREE.Vector3(fa[0], fa[1], fa[2])); this.reserved.push({ x: fa[0], z: fa[2], r: 7 }); }
     }
   }
-  relabel() { if (this.signMat) { this.signMat.map.dispose(); this.signMat.map = boardTexture(this.game.t); } if (this.game.world) this.houseSign(); this.shelter?.relabel(); this.farm?.relabel(); this.cafe?.relabel(); this.fair?.relabel(); }
+  relabel() { if (this.signMat) { this.signMat.map.dispose(); this.signMat.map = boardTexture(this.game.t); } if (this.game.world) this.houseSign(); this.shelter?.relabel(); this.farm?.relabel(); this.cafe?.relabel(); this.fair?.relabel(); this.game.campus?.relabel(); }
   // a flat open square of `n` blocks near the board, for things made of models (not blocks)
   flatArea(n, R, from, clear) {
     const w = this.game.world, base = from || this.boardPos, h = (n - 1) / 2;
-    const CLR = new Set(w.loc === 'city' ? [B.LEAVES, B.LOG, B.PLANKS, B.CANDY, B.SUN] : [B.LEAVES, B.LOG]);
+    const CLR = new Set(w.urban ? [B.LEAVES, B.LOG, B.PLANKS, B.CANDY, B.SUN] : [B.LEAVES, B.LOG]);
     const free = (b) => b === B.AIR || (clear && CLR.has(b));
     const ground = (x, z, from) => { let yy = Math.floor(from); while (yy > 1 && free(w.get(x, yy - 1, z))) yy--; return yy; }; // trees do not count as ground
     const rides = this.game.rides ? this.game.rides.list : [];
@@ -142,27 +142,36 @@ export class Life {
     for (const [, dx, dz] of spots) {
       const cx = Math.floor(base.x + dx), cz = Math.floor(base.z + dz);
       let y = w.groundNear(cx, base.y + 2, cz);
-      if (clear) y = w.loc === 'city' ? Math.round(base.y) : ground(cx, cz, base.y + 5);
+      if (clear) y = w.urban ? Math.round(base.y) : ground(cx, cz, base.y + 5);
       if (Math.abs(y - base.y) > 3) continue;
       if (Math.abs(cx - this.boardPos.x) < h + 2 && Math.abs(cz - this.boardPos.z) < h + 2) continue;
       if (rides.some((r) => Math.hypot(r.pos.x - cx, r.pos.z - cz) < h + 6)) continue;
       if ((this.reserved || []).some((r) => Math.hypot(r.x - cx, r.z - cz) < r.r + h + 1.5)) continue;
       if (house && cx + h + 1 > house[0] - 1 && cx - h - 1 < house[0] + 8 && cz + h + 1 > house[2] - 2 && cz - h - 1 < house[2] + 7) continue;
       if (hi && cx + h > hi.x0 - 2 && cx - h < hi.x0 + 21 && cz + h > hi.z0 - 2 && cz - h < hi.z0 + 12) continue;
+      if (this.inCampus(cx - h - 2, cz - h - 2, cx + h + 2, cz + h + 2)) continue;
       let ok = true;
       for (let x = -h - 1; x <= h + 1 && ok; x++) for (let z = -h - 1; z <= h + 1 && ok; z++) {
         if (clear) { // the ground must be level (trees, and in the city benches and flowers, can be cleared)
+          if (w.loc === 'metro' && w.surfaceY(cx + x, cz + z) > y + 9) { ok = false; continue; }
           const gy = ground(cx + x, cz + z, y + 3);
-          if (gy > y || gy < y - (w.loc === 'city' ? 0 : 2) || ROADISH.has(w.get(cx + x, gy - 1, cz + z))) ok = false;
+          if (gy > y || gy < y - (w.urban ? 0 : 2) || ROADISH.has(w.get(cx + x, gy - 1, cz + z))) ok = false;
           continue;
         }
+        if (w.loc === 'metro' && w.surfaceY(cx + x, cz + z) > y + 9) { ok = false; continue; } // not inside a building
         const gy = w.groundNear(cx + x, y + 1, cz + z);
-        if (gy > y || gy < y - (w.loc === 'city' ? 0 : 1) || ROADISH.has(w.get(cx + x, gy - 1, cz + z))) ok = false;
+        if (gy > y || gy < y - (w.urban ? 0 : 1) || ROADISH.has(w.get(cx + x, gy - 1, cz + z))) ok = false;
         else if (w.get(cx + x, y, cz + z) !== B.AIR || w.get(cx + x, y + 1, cz + z) !== B.AIR) ok = false;
       }
       if (ok) return [cx + 0.5, y, cz + 0.5];
     }
     return null;
+  }
+
+  // the big buildings of the megacity (school, mall) are never built over
+  inCampus(x0, z0, x1, z1) {
+    const c = this.game.world.campus;
+    return !!c && c.areas.some((a) => x1 > a.x0 - 1 && x0 < a.x1 + 1 && z1 > a.z0 - 1 && z0 < a.z1 + 1);
   }
 
   // a place for something made of models: found once per world and remembered, so it never wanders off.
@@ -179,10 +188,10 @@ export class Life {
     this.store();
     const r = Math.max(trim, cleared ? (n + 1) / 2 : 0);
     if (r) {
-      const [cx, cy, cz] = at.map(Math.floor), CLR = w.loc === 'city' ? [B.LEAVES, B.LOG, B.PLANKS, B.CANDY, B.SUN] : [B.LEAVES, B.LOG];
+      const [cx, cy, cz] = at.map(Math.floor), CLR = w.urban ? [B.LEAVES, B.LOG, B.PLANKS, B.CANDY, B.SUN] : [B.LEAVES, B.LOG];
       for (let x = -r; x <= r; x++) for (let z = -r; z <= r; z++) for (let y = 0; y < 10; y++) { const b = w.get(cx + x, cy + y, cz + z); if (CLR.includes(b)) g.setBlock(cx + x, cy + y, cz + z, B.AIR); }
     }
-    if (cleared && w.loc !== 'city') { // fill little dips so the ground is level
+    if (cleared && !w.urban) { // fill little dips so the ground is level
       const [cx, cy, cz] = at.map(Math.floor), h = Math.ceil((n + 1) / 2);
       for (let x = -h; x <= h; x++) for (let z = -h; z <= h; z++) for (let y = cy - 3; y < cy; y++) if (w.get(cx + x, y, cz + z) === B.AIR) g.setBlock(cx + x, y, cz + z, y === cy - 1 ? B.GRASS : B.DIRT);
     }
@@ -257,7 +266,7 @@ export class Life {
   }
 
   openBoard() {
-    const t = this.game.t, city = this.game.world.loc === 'city';
+    const t = this.game.t, city = this.game.world.urban;
     const opts = JOBS.map((j) => {
       const locked = j.needs && !this.diplomas.has(j.needs);
       const away = j.city && !city;
@@ -327,21 +336,22 @@ export class Life {
     const W = 7, D = 6;
     let at = null;
     const ROADISH = new Set([B.ASPHALT, B.LINE_X, B.LINE_Z, B.ZEBRA_X, B.ZEBRA_Z, B.WATER]);
-    const CLEAR = new Set(w.loc === 'city' ? [B.AIR, B.LEAVES, B.LOG, B.PLANKS, B.CANDY, B.SUN, B.LAMP] : [B.AIR, B.LEAVES, B.LOG]); // in the city a bench or a flower bed may make room
+    const CLEAR = new Set(w.urban ? [B.AIR, B.LEAVES, B.LOG, B.PLANKS, B.CANDY, B.SUN, B.LAMP] : [B.AIR, B.LEAVES, B.LOG]); // in the city a bench or a flower bed may make room
     const tryAt = (ox, oz) => {
-      const oy = w.loc === 'city' ? Math.round(base.y) : w.groundNear(ox + 3, base.y + 2, oz + 3);
+      const oy = w.urban ? Math.round(base.y) : w.groundNear(ox + 3, base.y + 2, oz + 3);
       if (Math.abs(oy - base.y) > 3) return null;
       for (let x = -1; x <= W; x++) for (let z = -1; z <= D; z++) {
-        const gy = w.loc === 'city' ? (w.solidAt(ox + x, oy - 1, oz + z) ? oy : -1) : w.groundNear(ox + x, oy + 1, oz + z);
-        if (gy > oy || gy < oy - (w.loc === 'city' ? 0 : 2) || ROADISH.has(w.get(ox + x, gy - 1, oz + z))) return null;
+        const gy = w.urban ? (w.solidAt(ox + x, oy - 1, oz + z) ? oy : -1) : w.groundNear(ox + x, oy + 1, oz + z);
+        if (gy > oy || gy < oy - (w.urban ? 0 : 2) || ROADISH.has(w.get(ox + x, gy - 1, oz + z))) return null;
         if (this.boardPos && Math.abs(ox + x + 0.5 - base.x) < 1.5 && Math.abs(oz + z + 0.5 - base.z) < 1.5) return null;
         for (let y = 0; y < 6; y++) if (!CLEAR.has(w.get(ox + x, oy + y, oz + z))) return null;
       }
       if ((this.reserved || []).some((r) => ox + W + 1 > r.x - r.r && ox - 1 < r.x + r.r && oz + D + 1 > r.z - r.r && oz - 1 < r.z + r.r)) return null;
+      if (this.inCampus(ox - 2, oz - 2, ox + W + 2, oz + D + 2)) return null;
       const hi = w.homeInfo; if (hi && ox + W + 1 > hi.x0 - 2 && ox - 1 < hi.x0 + 19 && oz + D + 1 > hi.z0 - 2 && oz - 1 < hi.z0 + 12) return null;
       return [ox, oy, oz];
     };
-    const R = w.loc === 'city' ? 90 : 40, spots = [];
+    const R = w.urban ? 90 : 40, spots = [];
     for (let dx = -R; dx <= R; dx += 2) for (let dz = -R; dz <= R; dz += 2) { const d = Math.hypot(dx, dz); if (d >= 5 && d <= R) spots.push([d, dx, dz]); }
     spots.sort((a, b) => a[0] - b[0]);
     for (const [, dx, dz] of spots) { at = tryAt(Math.floor(base.x + dx - 3), Math.floor(base.z + dz - 3)); if (at) break; }
@@ -476,8 +486,8 @@ export class Life {
       g.toast(t.mailStart(j.targets.length), 6);
     }
     if (id === 'bus') {
-      const C = ROADS.map((r) => r + 2.5), pp = g.player.pos, all = [];
-      for (const x of C) for (const z of C) if (x > 5 && z > 5 && x < 188 && z < 188) all.push([x, z]);
+      const W = g.world, C = W.roads.map((r) => r + 2.5), pp = g.player.pos, all = [];
+      for (const x of C) for (const z of C) if (x > 5 && z > 5 && x < W.size - 4 && z < W.size - 4) all.push([x, z]);
       let cur = [pp.x, pp.z];
       j.stops = [];
       for (let k = 0; k < 4; k++) {

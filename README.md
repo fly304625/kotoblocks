@@ -22,6 +22,7 @@ Works on computers (keyboard and mouse) and on phones and tablets (touch control
   Cars, vans and buses drive around and stop for you, your cats and people. People stroll on the sidewalks and say hello.
   At night the windows light up.
 - **Cat Island:** forests, hills, beaches and the sea.
+- **Megacity:** four times bigger than the City. A four-floor school with nine classrooms (sit at a desk and have a lesson: maths, words, Ukrainian, nature, our world, road safety, art, music, cat studies), a swimming pool with a slide and a diving board, a canteen and a report card; the Murrmall shopping centre with shops, a cinema, a play zone and a roof playground; office towers with lifts to the roof; a central park with a lake and two forest parks.
 - **Snowy Valley:** pine trees, a frozen lake, mountains all around and a snowman.
 
 Each location is 192×192 blocks and is saved separately on your device.
@@ -166,6 +167,7 @@ not affiliated with any other game or company.
   Їздять машини, фургони й автобуси, які зупиняються перед тобою, котами й людьми. Люди гуляють тротуарами й вітаються.
   Вночі світяться вікна.
 - **Котячий острів:** ліси, пагорби, пляжі й море.
+- **Мегаполіс:** у чотири рази більший за Місто. Школа на 4 поверхи з 9 класами (сідай за парту й проходь урок: математика, українська, англійська, природознавство, Я досліджую світ, безпека на дорозі, малювання, музика, котознавство), басейн з гіркою й вишкою, їдальня і щоденник з оцінками; ТЦ «Мурмол» з крамницями, кіно, ігровою зоною й майданчиком на даху; бізнес-центри з ліфтами на дах; центральний парк з озером і два лісопарки.
 - **Сніжна долина:** ялинки, замерзле озеро, гори довкола й сніговик.
 
 Кожна локація має розмір 192×192 блоки й зберігається окремо на твоєму пристрої.
