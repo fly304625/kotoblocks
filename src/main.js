@@ -26,6 +26,7 @@ import { buildFigure } from './people.js';
 import { Campus } from './campus.js';
 import { Rides, PLANE } from './rides.js';
 import { STRINGS } from './i18n.js';
+import { TV, tvWanted, setTvMode } from './tv.js';
 
 const overlapsPlayer = (p, x, y, z) => p.x + 0.3 > x && p.x - 0.3 < x + 1 && p.z + 0.3 > z && p.z - 0.3 < z + 1 && p.y + 1.75 > y && p.y < y + 1;
 const saveKey = (loc) => `kotoblocks.save.${loc}.${loc === "city" ? "v4" : loc === "metro" ? "v1" : "v3"}`; // bumped when the world generator changes
@@ -59,11 +60,13 @@ class Game {
     this.msgTimer = 0;
     this.touch = { mx: 0, mz: 0, jump: false, brk: false, place: false };
     this.isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+    this.tv = !window.KB_NO_NET && tvWanted() ? new TV(this) : null; // big screen, a phone is the gamepad
+    if (this.tv) this.isTouch = true; // the same help texts and auto-jump as on a touch screen
     this.noLock = this.isTouch;
     this.hadLock = false;
 
     try {
-      this.renderer = new THREE.WebGLRenderer({ antialias: true });
+      this.renderer = new THREE.WebGLRenderer({ antialias: !this.tv });
     } catch (e) {
       // no 3D support: show the menu with a friendly note instead of a blank card
       console.warn(e);
@@ -120,6 +123,7 @@ class Game {
     this.buildMenu();
     window.addEventListener('resize', () => this.onResize());
     this.last = performance.now();
+    this.tv?.start();
     this.renderer.setAnimationLoop(() => this.frame());
   }
 
@@ -391,7 +395,7 @@ class Game {
   }
 
   bindTouch() {
-    document.body.classList.toggle('touch', this.isTouch);
+    document.body.classList.toggle('touch', this.isTouch && !this.tv);
     const stick = $('stick'), knob = $('knob');
     let stickId = null, cx = 0, cy = 0;
     stick.addEventListener('pointerdown', (e) => {
@@ -529,6 +533,8 @@ class Game {
     $('shareBtn2').classList.toggle('hidden', !(this.net.active && this.net.isHost));
     $('shareBtn2').textContent = $('inviteBtn').textContent = t.share;
     $('togetherBtn').innerHTML = `<b>${t.together}</b><span>${t.togetherSub}</span>`;
+    $('tvBtn').innerHTML = `<b>${t.tvBtn}</b><span>${t.tvBtnSub}</span>`;
+    $('tvBtn').classList.toggle('hidden', !this.netAllowed);
     $('inviteTitle').textContent = t.inviteTitle(cleanCode($('codeInput').value));
     $('inviteJoin').textContent = t.join;
 
@@ -555,6 +561,7 @@ class Game {
         this.toast(this.t.tellCode(code), 8);
         probeRelays().then((n) => { if (n === 0 && this.net.active) this.toast(this.t.netFail.blocked, 12); });
       };
+      $('tvBtn').onclick = () => { setTvMode(true); location.hash = '#tv'; location.reload(); };
       $('hostBtn').onclick = () => host(false);
       $('togetherBtn').onclick = () => host(true);
       $('inviteBtn').onclick = () => this.shareRoom();
@@ -650,7 +657,7 @@ class Game {
       navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 
-  saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings)); } catch (e) { this.saveFailed(); } }
+  saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.tv ? { ...this.settings, ...this.tv.own } : this.settings)); } catch (e) { this.saveFailed(); } }
 
   // The browser refused to save (storage full or blocked): tell the player once a minute, so progress is not lost silently.
   saveFailed() {
@@ -683,7 +690,7 @@ class Game {
     $('undoBtn').textContent = t.undoBtn;
   }
 
-  showMenu() { this.map.toggle(false); this.buildMenu(); $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); }
+  showMenu() { this.map.toggle(false); this.buildMenu(); $('hud').classList.add('hidden'); if (this.tv) this.tv.lobby(); else $('menu').classList.remove('hidden'); }
 
   play(fresh) {
     this.audio.ensure();
@@ -720,7 +727,7 @@ class Game {
   }
 
   enterGame() {
-    if (this.isTouch) this.fullscreen();
+    if (this.isTouch && !this.tv) this.fullscreen();
     for (const c of this.cats) c.setName(this.t.names[c.id]);
     $('menu').classList.add('hidden');
     $('hud').classList.remove('hidden');
@@ -749,6 +756,7 @@ class Game {
   }
 
   onResize() {
+    this.tv?.setQuality(this.tv.q);
     this.camera.aspect = window.innerWidth / window.innerHeight;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(window.innerWidth, window.innerHeight);
@@ -1176,6 +1184,7 @@ class Game {
     const now = performance.now();
     const dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
+    this.tv?.tick(dt, now);
     this.hand.visible = !!this.world && !this.riding && !this.thirdPerson;
     if (this.world && this.playing) this.update(dt);
     if (this.world) {

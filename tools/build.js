@@ -7,7 +7,7 @@ const out = esbuild.buildSync({
   alias: { three: root + '/vendor/three.module.js', trystero: root + '/vendor/trystero.mjs' }, target: 'es2020', legalComments: 'none',
 });
 // the bundled libraries' licences travel with the single file, as MIT requires
-const notices = [['three.js', 'THREE_LICENSE.txt'], ['Trystero', 'TRYSTERO_LICENSE.txt']]
+const notices = [['three.js', 'THREE_LICENSE.txt'], ['Trystero', 'TRYSTERO_LICENSE.txt'], ['QR Code Generator', 'QRCODE_LICENSE.txt']]
   .map(([n, f]) => `\nIncludes ${n}:\n` + fs.readFileSync(root + '/vendor/' + f, 'utf8').replace(/\*\//g, '* /')).join('');
 let js = out.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const css = fs.readFileSync(root + '/style.css', 'utf8');

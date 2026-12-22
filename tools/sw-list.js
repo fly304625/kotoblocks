@@ -1,9 +1,9 @@
 // Writes the list of files for the offline cache into sw.js (run before each release).
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const root = path.join(__dirname, '..');
-const files = ['./', 'index.html', 'privacy.html', 'style.css', 'manifest.webmanifest',
+const files = ['./', 'index.html', 'pad.html', 'privacy.html', 'style.css', 'manifest.webmanifest',
   ...fs.readdirSync(path.join(root, 'src')).filter((f) => f.endsWith('.js')).map((f) => 'src/' + f),
-  'vendor/three.module.js', 'vendor/three.core.js', 'vendor/trystero.mjs',
+  'vendor/three.module.js', 'vendor/three.core.js', 'vendor/trystero.mjs', 'vendor/qrcode.mjs',
   ...fs.readdirSync(path.join(root, 'icons')).map((f) => 'icons/' + f)];
 const h = crypto.createHash('sha1');
 for (const f of files) if (f !== './') h.update(fs.readFileSync(path.join(root, f)));

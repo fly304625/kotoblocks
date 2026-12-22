@@ -19,13 +19,15 @@
 <h3>Фото для одягу</h3>
 <p>Якщо обрати фото, щоб підібрати кольори одягу, воно обробляється тільки в браузері. Фото нікуди не надсилається й не зберігається, гра запам'ятовує лише кольори.</p>
 <h3>Гра з друзями</h3>
-<p>Гравці з'єднуються напряму між браузерами (WebRTC). Щоб знайти одне одного за кодом кімнати, гра на короткий час підключається до публічних серверів зв'язку Nostr, які належать стороннім людям і компаніям, наприклад relay.damus.io і nos.lol (повний список у файлі <code>src/net.js</code>). Якщо прямого з'єднання не вдається встановити, дані йдуть через безкоштовний сервер-посередник Open Relay (Metered). Повідомлення для з'єднання зашифровані паролем кімнати, а сама гра шифрується WebRTC.</p>
+<p>Гравці з'єднуються напряму між браузерами (WebRTC). Щоб знайти одне одного за кодом кімнати, гра на короткий час підключається до публічних серверів зв'язку Nostr, які належать стороннім людям і компаніям, наприклад relay.damus.io і nos.lol (повний список у файлі <code>src/link.js</code>). Якщо прямого з'єднання не вдається встановити, дані йдуть через безкоштовний сервер-посередник Open Relay (Metered). Повідомлення для з'єднання зашифровані паролем кімнати, а сама гра шифрується WebRTC.</p>
 <p>Що бачать інші:</p>
 <ul>
   <li>Гравці в кімнаті бачать твоє ім'я в грі, одяг героя, рухи, блоки, які ти ставиш, і смайлики. Чату немає.</li>
   <li>Гравці в кімнаті та сервери зв'язку бачать IP-адресу пристрою, як і будь-який сайт, який ти відкриваєш. Ці сервери мають власні правила приватності.</li>
 </ul>
 <p>Порада для дітей: обери ім'я в грі, яке не є твоїм справжнім повним іменем, і грай лише з тими, кого знаєш. Ділися кодом кімнати тільки з друзями. Господар кімнати може прибрати гравця, не пускати нових і скасувати зміни друзів (меню паузи).</p>
+<h3>Гра на телевізорі</h3>
+<p>Коли телефон стає пультом, він з'єднується з телевізором так само, як гравці між собою (див. вище). Телефон передає телевізору ім'я в грі, одяг героя й натискання кнопок. Код для з'єднання діє добу, не показуй QR-код стороннім.</p>
 <h3>Сайт</h3>
 <p>Гра розміщена на GitHub Pages. GitHub може записувати технічні дані відвідувань, зокрема IP-адреси, згідно зі своєю <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">політикою приватності</a>.</p>
 <h3>Питання</h3>
@@ -41,13 +43,15 @@
 <h3>Photo for clothes</h3>
 <p>If you pick a photo to choose clothes colours, it is processed only inside the browser. The photo is never sent or saved; the game keeps only the colours.</p>
 <h3>Playing with friends</h3>
-<p>Players connect directly between browsers (WebRTC). To find each other by the room code, the game briefly connects to public Nostr relay servers run by third parties, such as relay.damus.io and nos.lol (the full list is in <code>src/net.js</code>). If a direct connection is not possible, the data goes through the free Open Relay TURN server (Metered). Connection messages are encrypted with the room password, and game data is encrypted by WebRTC.</p>
+<p>Players connect directly between browsers (WebRTC). To find each other by the room code, the game briefly connects to public Nostr relay servers run by third parties, such as relay.damus.io and nos.lol (the full list is in <code>src/link.js</code>). If a direct connection is not possible, the data goes through the free Open Relay TURN server (Metered). Connection messages are encrypted with the room password, and game data is encrypted by WebRTC.</p>
 <p>What others can see:</p>
 <ul>
   <li>Players in your room see your in-game name, your hero's clothes, your moves, the blocks you place and your smileys. There is no chat.</li>
   <li>Players in your room and the connection servers can see your device's IP address, as with any website you open. Those servers have their own privacy rules.</li>
 </ul>
 <p>Tip for children: choose a game name that is not your real full name, and play only with people you know. Share the room code only with friends. The room owner can remove a player, stop new players joining and undo friends' changes (pause menu).</p>
+<h3>Playing on a TV</h3>
+<p>When a phone becomes the gamepad, it connects to the TV the same way players connect to each other (see above). The phone sends the TV the in-game name, the hero's clothes and the button presses. The connection code works for a day, so do not show the QR code to strangers.</p>
 <h3>The website</h3>
 <p>The game is hosted on GitHub Pages. GitHub may log technical visit data, including IP addresses, under its <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a>.</p>
 <h3>Questions</h3>

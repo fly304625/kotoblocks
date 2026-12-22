@@ -122,6 +122,13 @@ Browsers find each other through public Nostr relays (only an encrypted handshak
 directly between the players' browsers. There is no game server. The game uses ten relays at once, so it still works if a network or a filtering DNS blocks some of them. When a mobile network or a strict router blocks a direct connection, the encrypted traffic goes through the free public [Open Relay](https://www.metered.ca/tools/openrelay/) TURN server instead; it cannot read the game data. While joining, the menu shows how many relay servers answer, and explains what to try if none do.
 Playing with friends works in the online version, not in the offline single-file copy.
 
+### On a TV, with a phone as the gamepad
+1. Open the game in the TV's browser (or on a laptop connected with HDMI) and press **📺 Play on a TV**. The TV remembers this, so next time it opens there by itself.
+2. Point a phone camera at the QR code and open the link. The phone becomes a gamepad: a stick, buttons, blocks, and the buttons of every shop, lesson or talk on the screen.
+3. Choose a world on the phone and press **Play!**, or **🤝 Play with friends** to get a room code. Friends then join from their own devices, as described above.
+
+One person plays on the TV. The world is saved in the TV's browser, separately from the worlds on the phone. The picture quality adjusts itself to the TV, and the pause card shows how smoothly it runs. The TV needs a browser with WebGL 2 and import maps (Chrome or Android System WebView 89 or newer); both devices need the internet to find each other.
+
 ### Controls
 | Keyboard and mouse | Touch |
 |---|---|
@@ -266,6 +273,13 @@ not affiliated with any other game or company.
 Браузери знаходять одне одного через публічні Nostr-сервери (туди йде лише зашифроване «рукостискання», захищене кодом кімнати), а далі дані гри
 передаються напряму між браузерами гравців. Свого сервера в гри немає. Гра використовує десять серверів зв'язку одночасно, тож працює, навіть якщо мережа чи фільтрувальний DNS блокує частину з них. Якщо мобільний інтернет чи суворий роутер не дає з'єднатися напряму, зашифровані дані йдуть через безплатний публічний TURN-сервер [Open Relay](https://www.metered.ca/tools/openrelay/), який не може їх прочитати. Під час приєднання меню показує, скільки серверів зв'язку відповідає, і підказує, що робити, якщо жоден.
 Гра з друзями працює в онлайн-версії, а не в офлайн-копії з одного файлу.
+
+### На телевізорі, з телефоном замість пульта
+1. Відкрий гру в браузері телевізора (або на ноутбуці, під'єднаному через HDMI) і натисни **📺 Грати на телевізорі**. Телевізор це запам'ятає, і наступного разу екран відкриється сам.
+2. Наведи камеру телефона на QR-код і відкрий посилання. Телефон стане пультом: джойстик, кнопки, блоки, а ще кнопки кожної крамниці, уроку чи розмови з екрана.
+3. Вибери світ на телефоні й натисни **Грати!** або **🤝 Грати з друзями**, щоб отримати код кімнати. Друзі приєднуються зі своїх пристроїв, як описано вище.
+
+На телевізорі грає один гравець. Світ зберігається в браузері телевізора, окремо від світів на телефоні. Якість картинки підлаштовується під телевізор, а в меню паузи видно, наскільки плавно йде гра. Потрібен браузер із WebGL 2 та import maps (Chrome або Android System WebView 89 чи новіший); обом пристроям потрібен інтернет, щоб знайти одне одного.
 
 ### Керування
 | Клавіатура й мишка | Сенсорний екран |
