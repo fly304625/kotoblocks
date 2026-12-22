@@ -79,6 +79,7 @@
     <button id="playBtn" class="big"></button>
     <button id="newBtn" class="small"></button>
     <button id="togetherBtn" class="mode together"></button>
+    <button id="tvBtn" class="mode together tvmode hidden"></button>
     <button id="heroBtn" class="small hero"></button>
     <button id="stickersBtn" class="small stkbtn"></button>
     <button id="installBtn" class="small install hidden"></button>
@@ -120,11 +121,28 @@
       <div class="row"><button id="lockBtn" class="small"></button><button id="undoBtn" class="small"></button></div>
     </div>
     <button id="resumeBtn" class="big"></button>
+    <div id="tvPause" data-tvonly><canvas id="tvQr2"></canvas><p><span id="tvMore"></span><small id="tvFps"></small></p></div>
     <button id="heroBtn2" class="small hero"></button>
     <button id="stickersBtn2" class="small stkbtn"></button>
     <button id="menuBtn" class="small"></button>
     <h3 id="controlsTitle2"></h3>
     <ul id="controlsList2" class="ctl"></ul>
+  </div>
+</div>
+
+<div id="tvLobby" class="overlay hidden">
+  <div class="card tvcard">
+    <div data-tvonly class="tvLeft"><canvas id="tvQr"></canvas><div id="tvLink"></div></div>
+    <div class="tvRight">
+      <h2 id="tvTitle"></h2>
+      <ol id="tvSteps" data-tvonly></ol>
+      <p id="tvStatus" class="fine" aria-live="polite"></p>
+      <div id="tvLocs" class="row"></div>
+      <div id="tvModes" class="row"></div>
+      <div class="tvPlayRow"><button id="tvPlay" class="big" disabled></button><button id="tvFriends" class="big" disabled></button></div>
+      <p id="tvFriendsHint" class="fine" data-tvonly></p>
+      <div class="row" data-tvonly><button id="tvSound" class="small"></button><button id="tvLang" class="small"></button><button id="tvExit" class="small"></button></div>
+    </div>
   </div>
 </div>
 
@@ -177,6 +195,8 @@
   <div class="card"><p id="confirmText"></p><div class="row"><button id="confirmYes" class="small"></button><button id="confirmNo" class="big"></button></div></div>
 </div>
 
+<div id="oldBrowser" hidden>Цей браузер застарів для гри. Оновіть його або «Android System WebView» у Play Маркеті.<br>This browser is too old for the game. Please update it, or "Android System WebView" in the Play Store.</div>
+<script>if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap')) && !window.KB_NO_NET) document.getElementById('oldBrowser').hidden = false;</script>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "trystero": "./vendor/trystero.mjs" } }</script>
 <script type="module" src="src/main.js"></script>
 </body>

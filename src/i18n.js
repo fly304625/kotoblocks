@@ -1,5 +1,12 @@
 export const STRINGS = {
   uk: {
+    tvBtn: '📺 Грати на телевізорі', tvBtnSub: 'Гра на великому екрані, телефон замість пульта. Відкрий гру на телевізорі й натисни там цю кнопку',
+    tvTitle: 'Гра на телевізорі', tvSteps: ['Наведи камеру телефона на QR-код', 'Відкрий посилання: телефон стане пультом', 'Вибери світ на телефоні й починай'],
+    tvNobody: 'Чекаю на телефон…', tvReady: (n) => `📱 ${n}: пульт під\'єднано. Можна починати з телефона!`, tvFriends: '🤝 Грати з друзями', tvFriendsHint: 'З друзями: на екрані буде код кімнати. Друг відкриває гру на своєму телефоні чи комп\'ютері й вводить його в «Грати з друзями».', tvSound: '🔊 Увімкнути звук і весь екран', tvExit: 'Звичайний режим',
+    tvNoNet: 'Немає зв\'язку з інтернетом або мережа блокує з\'єднання. Телефон не зможе під\'єднатися.', tvMore: 'Пульт від\'єднався? Наведи камеру телефона на код.',
+    tvFps: (f, q, n) => `Плавність: ${f} кадрів/с, графіка ${q} з ${n}`,
+    padTitle: 'Пульт для телевізора', padGo: 'Готово!', padCode: 'Код з екрана телевізора', padLooking: 'Шукаю телевізор…', padAgain: 'Зв\'язок зник. Шукаю телевізор знову…', padFull: 'До телевізора вже під\'єднано інший телефон. Щоб грати разом, відкрий гру на своєму телефоні й введи код кімнати з екрана.',
+    padHelp: 'Перевір, що гра на телевізорі відкрита, а телефон в інтернеті. Якщо не допомагає, оновіть сторінку на телевізорі й скануйте код ще раз.', padWalk: 'Ходити', padLook: 'Озиратися', padTurn: 'Поверни телефон набік, так зручніше', padPhone: 'Дивись на телевізор!',
     title: 'Котоблоки',
     subtitle: 'Світ, де живуть коти Саймон, Маркіза й Мія, пес Тузік Карапузік і папуга Коко',
     askName: 'Як тебе звати?',
@@ -303,6 +310,13 @@ export const STRINGS = {
     },
   },
   en: {
+    tvBtn: '📺 Play on a TV', tvBtnSub: 'The game on a big screen, your phone as the gamepad. Open the game on the TV and press this button there',
+    tvTitle: 'Playing on the TV', tvSteps: ['Point your phone camera at the QR code', 'Open the link: the phone becomes the gamepad', 'Choose a world on the phone and start'],
+    tvNobody: 'Waiting for a phone…', tvReady: (n) => `📱 ${n}: gamepad connected. Start from the phone!`, tvFriends: '🤝 Play with friends', tvFriendsHint: 'With friends: a room code appears on the screen. A friend opens the game on their own phone or computer and types it in "Play with friends".', tvSound: '🔊 Turn on sound and full screen', tvExit: 'Normal mode',
+    tvNoNet: 'No internet, or the network blocks the connection. The phone will not be able to connect.', tvMore: 'Gamepad disconnected? Point the phone camera at the code.',
+    tvFps: (f, q, n) => `Smoothness: ${f} frames/s, graphics ${q} of ${n}`,
+    padTitle: 'Gamepad for the TV', padGo: 'Ready!', padCode: 'Code from the TV screen', padLooking: 'Looking for the TV…', padAgain: 'Connection lost. Looking for the TV again…', padFull: 'Another phone is already the gamepad for this TV. To play together, open the game on your phone and type the room code from the screen.',
+    padHelp: 'Check that the game is open on the TV and the phone is online. If that does not help, reload the page on the TV and scan the code again.', padWalk: 'Walk', padLook: 'Look around', padTurn: 'Turn the phone sideways, it is easier', padPhone: 'Look at the TV!',
     title: 'Kotoblocks',
     subtitle: 'The world of Simon, Markiza and Mia the cats, Tuzik Karapuzik the dog and Koko the parrot',
     askName: 'What is your name?',

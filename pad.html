@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Котоблоки: пульт</title>
+<link rel="icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#1f2a44">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #1f2a44; color: #fff; font-family: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 800; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+button { font: inherit; border: 0; color: inherit; cursor: pointer; }
+.hidden { display: none !important; }
+#pad { position: fixed; inset: 0; --c: #ff3d6e; touch-action: none; border-top: 6px solid var(--c); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.zone { position: absolute; top: 116px; bottom: 0; touch-action: none; }
+#walk { left: 0; width: 42%; background: rgba(255,255,255,.05); border-radius: 0 30px 0 0; }
+#look { right: 0; width: 58%; }
+.zone > span { position: absolute; top: 10px; left: 16px; opacity: .4; font-size: 14px; pointer-events: none; }
+#ring { position: absolute; width: 130px; height: 130px; margin: -65px 0 0 -65px; left: 50%; top: 55%; border-radius: 50%; border: 3px solid rgba(255,255,255,.45); background: rgba(255,255,255,.1); pointer-events: none; }
+#knob { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; background: var(--c); }
+#top { position: absolute; top: 4px; left: 6px; right: 6px; display: flex; gap: 6px; justify-content: space-between; }
+#top button { width: 48px; height: 44px; border-radius: 14px; background: rgba(255,255,255,.14); font-size: 21px; touch-action: none; }
+#who { align-self: center; flex: 1; text-align: center; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#blocks { position: absolute; top: 54px; left: 0; right: 0; display: flex; gap: 5px; padding: 3px 8px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; }
+#blocks button { position: relative; flex: none; width: 52px; height: 52px; padding: 2px; border-radius: 12px; border: 3px solid transparent; background: none; }
+#blocks img { width: 100%; height: 100%; border-radius: 8px; image-rendering: pixelated; pointer-events: none; display: block; }
+#blocks .on { border-color: #fff; } #blocks .none img { opacity: .35; }
+#blocks i { position: absolute; right: 3px; bottom: 0; font-style: normal; font-size: 14px; text-shadow: 0 1px 2px #000; }
+#btns { position: absolute; right: 14px; bottom: 14px; display: grid; grid-template-columns: 78px 78px; gap: 10px; }
+#btns button { width: 78px; height: 78px; border-radius: 24px; background: rgba(255,255,255,.18); border: 3px solid rgba(255,255,255,.5); font-size: 32px; touch-action: none; }
+button.down { background: rgba(255,255,255,.6) !important; }
+#act { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: 36vw; min-height: 60px; padding: 8px 16px; border-radius: 20px; background: var(--c); border: 3px solid #fff; font-size: 17px; touch-action: none; }
+#place { position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%); display: flex; gap: 10px; }
+#place button { width: 58px; height: 58px; border-radius: 18px; background: #8e5be8; font-size: 24px; touch-action: none; }
+#emo { position: absolute; right: 14px; top: 124px; display: flex; gap: 8px; }
+#emo button { width: 44px; height: 44px; border-radius: 50%; background: rgba(142,91,232,.75); font-size: 21px; touch-action: none; }
+.riding #blocks, .riding #btns [data-b="brk"], .riding #btns [data-b="put"], .riding #btns [data-b="pet"] { visibility: hidden; }
+.sheet { position: fixed; inset: 0; background: #1f2a44; overflow-y: auto; touch-action: pan-y; padding: 14px max(14px, env(safe-area-inset-left)); text-align: center; }
+.sheet h2 { margin: 0 0 6px; font-size: 21px; }
+.sheet p { white-space: pre-line; margin: 0 0 10px; font-size: 17px; }
+#uiList { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 9px; max-width: 900px; margin: 0 auto; }
+#uiList button { min-height: 54px; padding: 8px 14px; border-radius: 16px; background: #fff; color: #1f2a44; font-size: 17px; white-space: pre-line; touch-action: manipulation; }
+#uiList button.go { background: #6cc35a; color: #fff; } #uiList button.on { box-shadow: inset 0 0 0 4px #6cc35a; } #uiList button:disabled { opacity: .45; }
+#uiList.keys { grid-template-columns: repeat(3, minmax(60px, 110px)); justify-content: center; } #uiList.keys button { font-size: 24px; } #uiList.keys button.wide { grid-column: 1 / -1; font-size: 17px; }
+@media (orientation: landscape) and (max-height: 480px) { #uiList.keys { grid-template-columns: repeat(6, minmax(54px, 110px)); } }
+#start { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(#8fd3ff, #6cc35a); color: #1f2a44; }
+#start input { width: min(340px, 90vw); font: inherit; font-size: 22px; padding: 10px; text-align: center; border: 3px solid #cfe6ff; border-radius: 16px; }
+#start h1 { margin: 0; font-size: 28px; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,.35); }
+#go { width: min(340px, 90vw); min-height: 60px; border-radius: 18px; background: #ff6b9a; color: #fff; font-size: 24px; }
+#msg { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); width: min(480px, 92vw); padding: 16px; border-radius: 20px; background: #fffdf6; color: #1f2a44; text-align: center; font-size: 18px; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+#msg small { display: block; margin-top: 8px; font-size: 14px; color: #50607a; }
+#turn { display: none; position: absolute; top: 122px; left: 0; right: 0; text-align: center; font-size: 14px; opacity: .8; pointer-events: none; }
+@media (orientation: portrait) { #turn { display: block; } #emo { top: 170px; } .zone > span { top: 34px; } #btns { grid-template-columns: 70px 70px; } #btns button { width: 70px; height: 70px; } #act { bottom: 190px; max-width: 70vw; } #place { bottom: 270px; } }
+</style>
+</head>
+<body>
+<div id="pad">
+  <div id="walk" class="zone"><span id="walkT"></span><div id="ring"><div id="knob"></div></div></div>
+  <div id="look" class="zone"><span id="lookT"></span></div>
+  <div id="top"><button data-b="pause" aria-label="Pause">⏸</button><button data-b="map" aria-label="Map">🗺️</button><div id="who"></div><button data-b="view" aria-label="View">👁</button><button data-b="decor" aria-label="Furniture">🛋️</button></div>
+  <div id="blocks"></div>
+  <div id="turn"></div>
+  <div id="btns"><button data-b="pet" aria-label="Pet">🐾</button><button data-b="put" aria-label="Place">🧱</button><button data-b="brk" aria-label="Break">⛏</button><button data-b="jump" id="jump" aria-label="Jump">⬆</button></div>
+  <div id="emo" class="hidden"><button data-b="e0">👋</button><button data-b="e1">❤️</button><button data-b="e2">👍</button><button data-b="e3">🎉</button></div>
+  <div id="place" class="hidden"><button data-b="rot" aria-label="Turn">🔄</button><button data-b="x" aria-label="Cancel">✖</button></div>
+  <button id="act" data-b="act" class="hidden"></button>
+</div>
+<div id="ui" class="sheet hidden"><h2 id="uiTitle"></h2><p id="uiText"></p><div id="uiList"></div></div>
+<div id="msg" class="hidden"><span id="msgText"></span><small id="msgHelp"></small></div>
+<div id="start" class="sheet">
+  <h1 id="title"></h1>
+  <input id="code" class="hidden" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false">
+  <input id="name" maxlength="16" autocomplete="off">
+  <button id="go"></button>
+</div>
+<script type="importmap">{ "imports": { "trystero": "./vendor/trystero.mjs" } }</script>
+<script type="module" src="src/pad.js"></script>
+</body>
+</html>
