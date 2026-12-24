@@ -1,4 +1,4 @@
-// TV mode: the game runs on a big screen and a phone is the gamepad (pad.html).
+// TV mode: the game runs on a big screen; a phone is the gamepad (pad.html), or the TV's own remote (remote.js).
 // One player on the TV; friends join from their own devices with the usual room code (net.js).
 // The gamepad has its own small room, so both connections work side by side.
 import { BLOCKS, PLACEABLE } from './blocks.js';
@@ -6,6 +6,7 @@ import { blockIcon } from './textures.js';
 import { LOCATIONS } from './world.js';
 import { cleanOutfit } from './outfit.js';
 import { openRoom, probeRelays, newCode, cleanCode, cleanName } from './link.js';
+import { Remote } from './remote.js';
 import { qrcode } from '../vendor/qrcode.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -38,6 +39,7 @@ export class TV {
     this.q = Number.isInteger(q) && QUALITY[q] ? q : 2;
     this.qMax = QUALITY.length - 1;
     this.fpsN = 0; this.fpsT = 0; this.goodT = 0;
+    this.remote = new Remote(this);
   }
 
   start() {
@@ -49,10 +51,9 @@ export class TV {
     else { this.code = newCode(); store(CODE_KEY, JSON.stringify({ code: this.code, at: Date.now() })); }
     this.url = new URL('pad.html', location.origin + location.pathname).href + '#' + this.code;
     this.drawCode($('tvQr')); this.drawCode($('tvQr2'));
-    // sound and full screen need one real press on this device (the OK button of the TV remote)
-    const gesture = (e) => { if (!e.isTrusted) return; this.game.audio.ensure(); if (e.target.id !== 'tvExit') this.game.fullscreen(); setTimeout(() => this.soundHint(), 300); };
-    document.addEventListener('pointerdown', gesture);
-    document.addEventListener('keydown', gesture);
+    document.addEventListener('pointerdown', (e) => { if (e.isTrusted) { this.pointer = true; this.gesture(e); this.lobbyStatus(); } });
+    document.addEventListener('keydown', (e) => { if (e.isTrusted) this.gesture(e); });
+    this.remote.start();
     this.bindLobby();
     this.lobby();
     this.setQuality(this.q);
@@ -61,6 +62,8 @@ export class TV {
     if (this.game.netAllowed) this.open(); else $('tvStatus').textContent = this.game.t.tvNoNet;
     window.addEventListener('pagehide', () => { try { this.room.leave(); } catch { /* closing anyway */ } });
   }
+  // sound and full screen need one real press on this device (the OK button of the TV remote)
+  gesture(e) { this.game.audio.ensure(); if (e.target.id !== 'tvExit') this.game.fullscreen(); setTimeout(() => this.soundHint(), 300); }
   awake() { try { navigator.wakeLock?.request('screen').catch(() => {}); } catch { /* not supported */ } }
 
   // ---------------- the phone ----------------
@@ -181,8 +184,9 @@ export class TV {
       const k = Math.min(1, dt * 22), x = this.lx * k, y = this.ly * k, p = g.player;
       this.lx -= x; this.ly -= y;
       if (!g.riding && (x || y)) { p.yaw -= x * 0.006; p.pitch = Math.max(-1.55, Math.min(1.55, p.pitch - y * 0.006)); }
-      if (this.pad) { g.touch.mx = this.x; g.touch.mz = this.z; }
-    } else { this.lx = this.ly = 0; if (this.pad) { g.touch.jump = false; g.mouse.left = g.mouse.right = false; } }
+      g.touch.mx = this.x; g.touch.mz = this.z;
+      this.remote.tick(dt);
+    } else { this.remote.tick(dt); this.lx = this.ly = 0; if (this.pad) { g.touch.jump = false; g.mouse.left = g.mouse.right = false; } }
     if (!this.pad) return;
     this.sendT -= dt; this.beatT -= dt;
     if (this.sendT <= 0) { this.sendT = 0.08; this.tellPhone(); }
@@ -235,7 +239,6 @@ export class TV {
     $('tvLobby').classList.remove('hidden');
     this.lobbyText();
     this.soundHint();
-    $('tvSound').focus();
   }
   lobbyText() {
     const g = this.game, t = g.t;
@@ -251,7 +254,7 @@ export class TV {
   }
   lobbyStatus() {
     const t = this.game.t;
-    $('tvStatus').textContent = this.pad ? t.tvReady(this.pad.name) : t.tvNobody;
-    $('tvPlay').disabled = $('tvFriends').disabled = !this.pad;
+    // a press that moved a pointer instead of the marked button: the browser keeps the arrows for itself
+    $('tvStatus').textContent = this.pad ? t.tvReady(this.pad.name) : this.pointer && !this.remote.used ? t.rem.pointer : t.tvNobody;
   }
 }
