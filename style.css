@@ -364,3 +364,14 @@ body.tv #tvPause { display: flex; align-items: center; gap: 14px; text-align: le
 .tvcard .big:disabled { opacity: .45; }
 .tvcard button:focus-visible { outline: 5px solid #ffb020; }
 @media (max-width: 700px) { .tvcard { grid-template-columns: 1fr; justify-items: center; } .tvLeft canvas { width: 60vw; height: 60vw; } }
+
+/* TV remote: the marked button, the row of actions, the reminder */
+body.tv .tvfocus { outline: 5px solid #ffb020 !important; outline-offset: 2px; }
+#tvRow { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); display: flex; gap: 6px; padding: 8px; border-radius: 20px; background: rgba(31,42,68,.88); z-index: 2; pointer-events: auto; }
+#tvRow div { width: 74px; padding: 4px 0; border-radius: 14px; font-size: 30px; line-height: 1.25; text-align: center; color: #fff; }
+#tvRow small { display: block; font-size: 12px; font-weight: 800; }
+#tvRow div.on { background: #ffb020; color: #1f2a44; }
+body.tv.aiming #rideBtn { display: none; }
+#tvChip { position: absolute; left: 10px; bottom: 88px; padding: 5px 12px; border-radius: 12px; background: rgba(31,42,68,.6); color: #fff; font-size: 15px; font-weight: 800; }
+#tvChip:empty { display: none; }
+#hotbar.pick { outline: 4px solid #ffb020; }

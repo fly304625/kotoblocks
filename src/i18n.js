@@ -1,8 +1,14 @@
 export const STRINGS = {
   uk: {
+    rem: {
+      walk: 'Ходити', put: 'Ставити', block: 'Блок', brk: 'Ламати', jump: 'Стрибок', pet: 'Погладити', view: 'Вигляд', map: 'Карта', decor: 'Меблі', emo: 'Смайлик', pause: 'Пауза', rot: 'Повернути', cancel: 'Скасувати', honk: 'Сигнал',
+      walkHelp: 'Стрілки: ходити й повертати. OK: дія', putHelp: 'Стрілками прицілься, OK ставить блок', brkHelp: 'Стрілками прицілься, OK ламає блок', blockHelp: 'Вибери блок стрілками ◀ ▶ і натисни OK',
+      chipWalk: '🚶 стрілки · OK: дія · ▼▼: меню дій', chipPut: '🧱 стрілки: приціл · OK: поставити · ▼▼: меню дій', chipBrk: '⛏ стрілки: приціл · OK: ламати · ▼▼: меню дій', chipRide: '🚗 стрілки: кермо · OK: вийти · ▼▼: меню дій',
+      pointer: 'Стрілки пульта рухають курсор? Увімкни в меню браузера «Режим прямої навігації» (у TV Bro: довго тримай OK).',
+    },
     tvBtn: '📺 Грати на телевізорі', tvBtnSub: 'Гра на великому екрані, телефон замість пульта. Відкрий гру на телевізорі й натисни там цю кнопку',
-    tvTitle: 'Гра на телевізорі', tvSteps: ['Наведи камеру телефона на QR-код', 'Відкрий посилання: телефон стане пультом', 'Вибери світ на телефоні й починай'],
-    tvNobody: 'Чекаю на телефон…', tvReady: (n) => `📱 ${n}: пульт під\'єднано. Можна починати з телефона!`, tvFriends: '🤝 Грати з друзями', tvFriendsHint: 'З друзями: на екрані буде код кімнати. Друг відкриває гру на своєму телефоні чи комп\'ютері й вводить його в «Грати з друзями».', tvSound: '🔊 Увімкнути звук і весь екран', tvExit: 'Звичайний режим',
+    tvTitle: 'Гра на телевізорі', tvSteps: ['Пульт телевізора: стрілки вибирають, OK натискає', 'Або телефон: наведи камеру на QR-код і відкрий посилання', 'Вибери світ і починай'],
+    tvNobody: 'Можна грати пультом телевізора (стрілки й OK) або телефоном.', tvReady: (n) => `📱 ${n}: пульт під\'єднано. Можна починати з телефона!`, tvFriends: '🤝 Грати з друзями', tvFriendsHint: 'З друзями: на екрані буде код кімнати. Друг відкриває гру на своєму телефоні чи комп\'ютері й вводить його в «Грати з друзями».', tvSound: '🔊 Увімкнути звук і весь екран', tvExit: 'Звичайний режим',
     tvNoNet: 'Немає зв\'язку з інтернетом або мережа блокує з\'єднання. Телефон не зможе під\'єднатися.', tvMore: 'Пульт від\'єднався? Наведи камеру телефона на код.',
     tvFps: (f, q, n) => `Плавність: ${f} кадрів/с, графіка ${q} з ${n}`,
     padTitle: 'Пульт для телевізора', padGo: 'Готово!', padCode: 'Код з екрана телевізора', padLooking: 'Шукаю телевізор…', padAgain: 'Зв\'язок зник. Шукаю телевізор знову…', padFull: 'До телевізора вже під\'єднано інший телефон. Щоб грати разом, відкрий гру на своєму телефоні й введи код кімнати з екрана.',
@@ -310,9 +316,15 @@ export const STRINGS = {
     },
   },
   en: {
+    rem: {
+      walk: 'Walk', put: 'Place', block: 'Block', brk: 'Break', jump: 'Jump', pet: 'Pet', view: 'View', map: 'Map', decor: 'Furniture', emo: 'Smiley', pause: 'Pause', rot: 'Turn', cancel: 'Cancel', honk: 'Honk',
+      walkHelp: 'Arrows: walk and turn. OK: action', putHelp: 'Aim with the arrows, OK places a block', brkHelp: 'Aim with the arrows, OK breaks a block', blockHelp: 'Choose a block with ◀ ▶ and press OK',
+      chipWalk: '🚶 arrows · OK: action · ▼▼: actions', chipPut: '🧱 arrows: aim · OK: place · ▼▼: actions', chipBrk: '⛏ arrows: aim · OK: break · ▼▼: actions', chipRide: '🚗 arrows: steer · OK: get out · ▼▼: actions',
+      pointer: 'Do the arrows move a pointer? Turn on "Direct navigation mode" in the browser menu (in TV Bro: hold OK).',
+    },
     tvBtn: '📺 Play on a TV', tvBtnSub: 'The game on a big screen, your phone as the gamepad. Open the game on the TV and press this button there',
-    tvTitle: 'Playing on the TV', tvSteps: ['Point your phone camera at the QR code', 'Open the link: the phone becomes the gamepad', 'Choose a world on the phone and start'],
-    tvNobody: 'Waiting for a phone…', tvReady: (n) => `📱 ${n}: gamepad connected. Start from the phone!`, tvFriends: '🤝 Play with friends', tvFriendsHint: 'With friends: a room code appears on the screen. A friend opens the game on their own phone or computer and types it in "Play with friends".', tvSound: '🔊 Turn on sound and full screen', tvExit: 'Normal mode',
+    tvTitle: 'Playing on the TV', tvSteps: ['TV remote: the arrows choose, OK presses', 'Or a phone: point its camera at the QR code and open the link', 'Choose a world and start'],
+    tvNobody: 'Play with the TV remote (arrows and OK) or with a phone.', tvReady: (n) => `📱 ${n}: gamepad connected. Start from the phone!`, tvFriends: '🤝 Play with friends', tvFriendsHint: 'With friends: a room code appears on the screen. A friend opens the game on their own phone or computer and types it in "Play with friends".', tvSound: '🔊 Turn on sound and full screen', tvExit: 'Normal mode',
     tvNoNet: 'No internet, or the network blocks the connection. The phone will not be able to connect.', tvMore: 'Gamepad disconnected? Point the phone camera at the code.',
     tvFps: (f, q, n) => `Smoothness: ${f} frames/s, graphics ${q} of ${n}`,
     padTitle: 'Gamepad for the TV', padGo: 'Ready!', padCode: 'Code from the TV screen', padLooking: 'Looking for the TV…', padAgain: 'Connection lost. Looking for the TV again…', padFull: 'Another phone is already the gamepad for this TV. To play together, open the game on your phone and type the room code from the screen.',

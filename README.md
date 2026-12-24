@@ -127,6 +127,8 @@ Playing with friends works in the online version, not in the offline single-file
 2. Point a phone camera at the QR code and open the link. The phone becomes a gamepad: a stick, buttons, blocks, and the buttons of every shop, lesson or talk on the screen.
 3. Choose a world on the phone and press **Play!**, or **🤝 Play with friends** to get a room code. Friends then join from their own devices, as described above.
 
+**Without a phone:** the TV's own remote works too. On the first screen and in every card the arrows choose and OK presses. In the game the arrows walk and turn, OK does what makes sense nearby (get in a car, talk, open a door, pet a cat), and two quick presses of ▼ open a row of actions: place, choose a block, break, jump, map, pause and more. While placing or breaking, the arrows aim. If the arrows move a pointer instead, turn on direct navigation in the TV browser (in TV Bro: hold OK).
+
 One person plays on the TV. The world is saved in the TV's browser, separately from the worlds on the phone. The picture quality adjusts itself to the TV, and the pause card shows how smoothly it runs. The TV needs a browser with WebGL 2 and import maps (Chrome or Android System WebView 89 or newer); both devices need the internet to find each other.
 
 ### Controls
@@ -278,6 +280,8 @@ not affiliated with any other game or company.
 1. Відкрий гру в браузері телевізора (або на ноутбуці, під'єднаному через HDMI) і натисни **📺 Грати на телевізорі**. Телевізор це запам'ятає, і наступного разу екран відкриється сам.
 2. Наведи камеру телефона на QR-код і відкрий посилання. Телефон стане пультом: джойстик, кнопки, блоки, а ще кнопки кожної крамниці, уроку чи розмови з екрана.
 3. Вибери світ на телефоні й натисни **Грати!** або **🤝 Грати з друзями**, щоб отримати код кімнати. Друзі приєднуються зі своїх пристроїв, як описано вище.
+
+**Без телефона:** можна грати й пультом телевізора. На першому екрані та в усіх віконцях стрілки вибирають, а OK натискає. У грі стрілки ведуть і повертають героя, OK робить те, що доречно поруч (сісти в машину, поговорити, відчинити двері, погладити котика), а два швидкі натискання ▼ відкривають ряд дій: поставити, вибрати блок, ламати, стрибнути, карта, пауза та інше. Коли ставиш або ламаєш, стрілки наводять приціл. Якщо стрілки рухають курсор, увімкни в браузері телевізора пряму навігацію (у TV Bro: довго тримай OK).
 
 На телевізорі грає один гравець. Світ зберігається в браузері телевізора, окремо від світів на телефоні. Якість картинки підлаштовується під телевізор, а в меню паузи видно, наскільки плавно йде гра. Потрібен браузер із WebGL 2 та import maps (Chrome або Android System WebView 89 чи новіший); обом пристроям потрібен інтернет, щоб знайти одне одного.
 
